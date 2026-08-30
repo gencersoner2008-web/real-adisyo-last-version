@@ -37,6 +37,7 @@ const CMD = {
   align: (n) => new Uint8Array([ESC, 0x61, n]), // 0 left, 1 center, 2 right
   bold: (on) => new Uint8Array([ESC, 0x45, on ? 1 : 0]),
   size: (w, h) => new Uint8Array([GS, 0x21, ((w & 0x0F) << 4) | (h & 0x0F)]),
+  raster: (widthBytes, height) => new Uint8Array([GS, 0x76, 0x30, 0x00, widthBytes & 0xFF, (widthBytes >> 8) & 0xFF, height & 0xFF, (height >> 8) & 0xFF]),
   feed: (n) => new Uint8Array([ESC, 0x64, n]),
   cut: () => new Uint8Array([GS, 0x56, 0x00]),
   lf: () => new Uint8Array([LF]),
@@ -52,8 +53,42 @@ const concat = (chunks) => {
 
 const line = (text = "") => concat([encodeCP857(text), CMD.lf()]);
 
-// 32 characters at compact Font B for 55-57mm paper.
-const WIDTH = 32;
+const loadLogoRaster = async () => {
+  if (typeof document === "undefined") return null;
+  try {
+    const image = new Image();
+    image.src = "/real-coffee-cup.png";
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+    });
+    const targetWidth = 96;
+    const targetHeight = Math.max(1, Math.round(targetWidth * image.height / image.width));
+    const canvas = document.createElement("canvas");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, targetWidth, targetHeight);
+    context.drawImage(image, 0, 0, targetWidth, targetHeight);
+    const pixels = context.getImageData(0, 0, targetWidth, targetHeight).data;
+    const widthBytes = Math.ceil(targetWidth / 8);
+    const bitmap = new Uint8Array(widthBytes * targetHeight);
+    for (let y = 0; y < targetHeight; y += 1) {
+      for (let x = 0; x < targetWidth; x += 1) {
+        const offset = (y * targetWidth + x) * 4;
+        const brightness = (pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3;
+        if (brightness < 170) bitmap[y * widthBytes + Math.floor(x / 8)] |= 0x80 >> (x % 8);
+      }
+    }
+    return concat([CMD.raster(widthBytes, targetHeight), bitmap, CMD.lf()]);
+  } catch (_) {
+    return null;
+  }
+};
+
+// 36 characters at compact Font B for 55-57mm paper with 2.5mm side margins.
+const WIDTH = 36;
 const padRight = (s, n) => (s.length >= n ? s.slice(0, n) : s + " ".repeat(n - s.length));
 const padLeft = (s, n) => (s.length >= n ? s.slice(0, n) : " ".repeat(n - s.length) + s);
 const dashes = (ch = "-") => ch.repeat(WIDTH);
@@ -74,14 +109,16 @@ const fmtTL = (n) => {
 };
 
 // ---- Build ESC/POS payload for a paid order ----
-export const buildReceipt = (order) => {
+export const buildReceipt = async (order) => {
   const dt = order.paid_at ? new Date(order.paid_at) : new Date();
   const date = dt.toLocaleDateString("tr-TR");
   const time = dt.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
   const receiptNo = (order.id || "").slice(0, 8).toUpperCase();
   const parts = [];
+  const logo = await loadLogoRaster();
 
   parts.push(CMD.init(), CMD.charset_cp857(), CMD.font(1), CMD.size(0, 0));
+  if (logo) parts.push(CMD.align(1), logo);
 
   // Centered, high-contrast header for compact 55-57mm paper.
   parts.push(CMD.align(1), CMD.bold(true), CMD.size(0, 1));
@@ -98,21 +135,21 @@ export const buildReceipt = (order) => {
   parts.push(line(dashes()));
 
   // Three compact columns: product, quantity, amount.
-  parts.push(line(padRight("URUN", 17) + padLeft("ADT", 4) + padLeft("TUTAR", 11)));
+  parts.push(line(padRight("URUN", 20) + padLeft("ADT", 4) + padLeft("TUTAR", 12)));
   parts.push(line(dashes()));
 
   for (const it of order.items || []) {
     const name = it.name + (it.size ? " (" + sizeLabel(it.size) + ")" : "");
     let rest = name;
-    const first = rest.slice(0, 17);
-    rest = rest.slice(17);
-    parts.push(line(padRight(first, 17) + padLeft(String(it.qty) + "x", 4) + padLeft(fmtTL(it.unit_price * it.qty), 11)));
+    const first = rest.slice(0, 20);
+    rest = rest.slice(20);
+    parts.push(line(padRight(first, 20) + padLeft(String(it.qty) + "x", 4) + padLeft(fmtTL(it.unit_price * it.qty), 12)));
     while (rest.length > 0) {
-      parts.push(line(padRight(rest.slice(0, 17), 17)));
-      rest = rest.slice(17);
+      parts.push(line(padRight(rest.slice(0, 20), 20)));
+      rest = rest.slice(20);
     }
     for (const ex of it.extras || []) {
-      parts.push(line(padRight("+ " + ex.name, 17)));
+      parts.push(line(padRight("+ " + ex.name, 20)));
     }
   }
 
@@ -121,13 +158,13 @@ export const buildReceipt = (order) => {
   const hasDiscount = (order.discount_percent || 0) > 0 && (order.subtotal || 0) > 0;
   if (hasDiscount) {
     const discount = (order.subtotal || 0) - (order.total || 0);
-    parts.push(line(padRight("ARA TOPLAM", 17) + padLeft(fmtTL(order.subtotal), 15)));
-    parts.push(line(padRight("INDIRIM (-%" + order.discount_percent + ")", 17) + padLeft("-" + fmtTL(discount), 15)));
+    parts.push(line(padRight("ARA TOPLAM", 20) + padLeft(fmtTL(order.subtotal), 16)));
+    parts.push(line(padRight("INDIRIM (-%" + order.discount_percent + ")", 20) + padLeft("-" + fmtTL(discount), 16)));
     parts.push(line(dashes()));
   }
 
   parts.push(CMD.bold(true), CMD.size(0, 1));
-  parts.push(line(padRight("TOPLAM", 16) + padLeft(fmtTL(order.total), 16)));
+  parts.push(line(padRight("TOPLAM", 18) + padLeft(fmtTL(order.total), 18)));
   parts.push(CMD.size(0, 0), CMD.align(1));
   parts.push(line(dashes()));
   parts.push(line("TESekkURLER!"));
@@ -191,7 +228,7 @@ export const requestPrinter = async () => {
 
 export const printOrder = async (device, order) => {
   const target = await openDevice(device);
-  const data = buildReceipt(order);
+  const data = await buildReceipt(order);
   // Send in ~2KB chunks to be safe with some printers
   const chunkSize = 2048;
   for (let i = 0; i < data.length; i += chunkSize) {

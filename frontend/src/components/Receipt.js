@@ -27,6 +27,13 @@ export default function Receipt({ order, onDone }) {
 
   return (
     <div id="receipt-print" className="hidden print:block">
+      <div style={{ textAlign: "center", marginBottom: 3 }}>
+        <img
+          src="/real-coffee-cup.png"
+          alt="Real Coffee"
+          style={{ display: "block", width: "18mm", height: "auto", maxHeight: "22mm", objectFit: "contain", margin: "0 auto 1mm" }}
+        />
+      </div>
       <div style={{ textAlign: "center", fontWeight: 900, fontSize: 20, letterSpacing: "0.05em", lineHeight: 1.05 }}>
         REAL<br />COFFEE
       </div>

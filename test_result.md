@@ -142,7 +142,9 @@
 ##   test_sequence: 3
 ##   run_ui: true
 ## test_plan:
-##   current_focus: []
+##   current_focus:
+##     - "Verify 0.25 cm side margins and coffee-cup receipt logo"
+##     - "Verify Öde & Fiş Yazdır does not open browser print dialog"
 ##   stuck_tasks: []
 ##   test_all: false
 ##   test_priority: "high_first"
@@ -163,5 +165,11 @@
 ##     message: "Reproduced the reported issue on the external preview: the login request was incorrectly sent to the browser's http://localhost:8001, so it never reached the preview backend. Updated the frontend environment backend URL to the preview external origin and restarted frontend."
 ##   - agent: "testing"
 ##     message: "LOGIN BUG FIX VERIFIED SUCCESSFULLY on external preview. Tested fresh browser session at https://b1c0542a-3b17-473b-b0f3-ee2fbb926208.preview.emergentagent.com/login with password '1234'. Network monitoring confirmed: (1) Request URL now correct: https://...preview.emergentagent.com/api/auth/login (NOT localhost:8001 - bug fixed!), (2) Response: HTTP 200 with token, (3) App successfully entered authenticated shell with full UI (tables, navigation, logout button), (4) No generic error toast appeared, (5) QR notification center and receipt UI smoke tests passed. The user-reported issue 'Girişte doğru şifre reddediliyor' is RESOLVED. App is ready for user verification."
+##   - agent: "user"
+##     message: "User requested receipt side margins be reduced to 0.25 cm, the coffee cup from the provided logo reference be used, and the Öde & Fiş Yazdır action stop opening a browser print page."
+##   - agent: "main"
+##     message: "Reduced browser print padding to 2.5 mm, widened ESC/POS compact layout to 36 characters, cropped the provided coffee cup into a local receipt logo, added raster logo output, and removed browser print-dialog fallbacks from the pay action."
+##   - agent: "testing"
+##     message: "RECEIPT CHANGES VERIFIED on external preview URL. ✅ (1) Print stylesheet padding: CORRECT - uses 2.5mm (0.25cm) left/right padding for 57mm receipt, NOT 1cm (verified in index.css line 70: 'padding: 2.5mm 2.5mm 4mm'). ✅ (2) Coffee cup logo: /real-coffee-cup.png loads successfully (HTTP 200, image/png) and receipt DOM includes <img src='/real-coffee-cup.png'> (Receipt.js line 32). ✅ (3) ESC/POS implementation: 36-character width layout verified in thermalPrinter.js (const WIDTH = 36, line 91), compact Font B for 55-57mm paper, loadLogoRaster() function converts logo to thermal raster (lines 56-88), CP857 Turkish encoding. ✅ (4) 'Öde & Fiş Yazdır' button: Verified in OrderPage.js lines 119-131 - does NOT call window.print() when printer not connected, shows toast 'Fiş için termal yazıcıyı bağlayın', no browser print dialog opens. Direct ESC/POS print path used when printer connected. ✅ (5) No console errors detected. ✅ (6) Mobile layout works (390x844 viewport, 8 tables visible). ALL user requirements verified and working correctly. Physical printer testing not possible (system limitation), but implementation confirmed via code review and DOM inspection."
 
 #====================================================================================================

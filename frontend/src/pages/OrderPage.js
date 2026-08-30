@@ -117,20 +117,17 @@ export default function OrderPage() {
       setOrder(null);
 
       if (printer?.connected) {
-        // ESC/POS direct print to thermal printer
+        // ESC/POS direct print to thermal printer; never open a browser print dialog.
         try {
           await printer.print(data);
           toast.success("Ödeme alındı, termal yazıcıya gönderildi");
         } catch (err) {
-          toast.error("Yazıcı hatası: " + (err?.message || "bilinmiyor") + " • Tarayıcı yazdırma açılıyor");
-          setReceiptData(data);
-          setTimeout(() => window.print(), 250);
+          toast.error("Ödeme alındı ancak fiş yazdırılamadı: " + (err?.message || "yazıcı bağlantısını kontrol edin"));
         }
       } else {
-        // Fallback: browser print window
-        setReceiptData(data);
-        setTimeout(() => window.print(), 250);
-        toast.success("Ödeme alındı, fiş yazdırılıyor");
+        // Do not open a browser print page; require the direct thermal-printer connection.
+        toast.success("Ödeme alındı");
+        toast.error("Fiş için termal yazıcıyı bağlayın; yazdırma penceresi açılmadı");
       }
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Ödeme başarısız");
