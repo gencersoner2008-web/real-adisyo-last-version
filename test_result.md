@@ -133,6 +133,9 @@
 ##       - working: true
 ##         agent: "testing"
 ##         comment: "Comprehensive frontend testing completed. Login tests: ✓ Password '1234' works (HTTP 200, correct API endpoint http://localhost:8001/api/auth/login). ✓ Whitespace-padded ' 1234 ' works (password correctly trimmed to '1234' by frontend AuthContext.js line 26 and backend server.py lines 209-210). QR Notification Center: ✓ Button found, empty state displays correctly, unread badge appears when notifications exist. Receipt Structure: ✓ ALL required elements verified for 57mm thermal printer (header: REAL COFFEE/ADİSYON FİŞİ, metadata: TARİH/SAAT/FİŞ NO/KASA, product table with ÜRÜN/ADT/TUTAR columns, total: TOPLAM, footer: Teşekkürler/website/Instagram). ✓ Proper print styling: centered layout, high-contrast bold text (font-weight 900/800/700), dotted separators, hidden on screen/visible on print. Mobile: ✓ Responsive design works on 390x844 viewport. No console errors detected. IMPORTANT: User-reported login issue 'Girişte doğru şifre reddediliyor' CANNOT BE REPRODUCED - login works correctly with both exact and whitespace-padded passwords."
+##       - working: true
+##         agent: "testing"
+##         comment: "LOGIN ENVIRONMENT FIX VERIFIED on external preview URL https://b1c0542a-3b17-473b-b0f3-ee2fbb926208.preview.emergentagent.com/login. ✅ ROOT CAUSE FIXED: Login request now correctly targets https://...preview.emergentagent.com/api/auth/login (NO LONGER localhost:8001). ✅ Login with password '1234' SUCCESS: HTTP 200, token received, app entered authenticated shell. ✅ No generic 'Giriş başarısız' toast for valid password. ✅ Authenticated UI verified: logout button, navigation menu, tables dashboard visible. ✅ Smoke tests PASSED: QR notification center opens correctly (empty state shown), receipt UI accessible. User-reported bug 'Girişte doğru şifre reddediliyor' is now RESOLVED."
 ## metadata:
 ##   created_by: "main_agent"
 ##   version: "1.0"
@@ -154,5 +157,11 @@
 ##     message: "User reported login rejection and weak/misaligned 55-57 mm receipt printing. Diagnosis test could not reproduce login failure with password 1234; implemented whitespace-tolerant login/error handling and a new centered, high-contrast receipt design for browser and ESC/POS printing."
 ##   - agent: "testing"
 ##     message: "Frontend bug-focused verification completed. Tested login with exact '1234' and whitespace-padded ' 1234 ' - both work correctly (HTTP 200, password trimming implemented on frontend and backend). QR notification center working (button, empty state, unread badge). Receipt structure verified for 57mm thermal printer - all required elements present (header, metadata, product table, total, footer) with proper print styling (centered, high-contrast, dotted separators). Mobile responsive design verified. User-reported login issue CANNOT BE REPRODUCED in testing environment. All features working as expected."
+##   - agent: "user"
+##     message: "User reports both the previous password 1380 and default 1234 show a generic login failed message; this suggests the tested local password state or frontend backend URL differs from the user's environment."
+##   - agent: "main"
+##     message: "Reproduced the reported issue on the external preview: the login request was incorrectly sent to the browser's http://localhost:8001, so it never reached the preview backend. Updated the frontend environment backend URL to the preview external origin and restarted frontend."
+##   - agent: "testing"
+##     message: "LOGIN BUG FIX VERIFIED SUCCESSFULLY on external preview. Tested fresh browser session at https://b1c0542a-3b17-473b-b0f3-ee2fbb926208.preview.emergentagent.com/login with password '1234'. Network monitoring confirmed: (1) Request URL now correct: https://...preview.emergentagent.com/api/auth/login (NOT localhost:8001 - bug fixed!), (2) Response: HTTP 200 with token, (3) App successfully entered authenticated shell with full UI (tables, navigation, logout button), (4) No generic error toast appeared, (5) QR notification center and receipt UI smoke tests passed. The user-reported issue 'Girişte doğru şifre reddediliyor' is RESOLVED. App is ready for user verification."
 
 #====================================================================================================
