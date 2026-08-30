@@ -194,16 +194,35 @@ const findBulkOutEndpoint = (device) => {
   return null;
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const openDevice = async (device) => {
-  if (!device.opened) await device.open();
-  if (!device.configuration) await device.selectConfiguration(1);
-  const target = findBulkOutEndpoint(device);
+  const openAndConfigure = async () => {
+    if (!device.opened) await device.open();
+    if (!device.configuration) await device.selectConfiguration(1);
+  };
+
+  await openAndConfigure();
+  let target = findBulkOutEndpoint(device);
   if (!target) throw new Error("Yazıcıda uygun bulk-out endpoint bulunamadı");
-  try { await device.claimInterface(target.interfaceNumber); }
-  catch (e) {
-    // On Linux/Chrome the interface may be held by the OS; try releasing then re-claim
-    throw new Error("Yazıcı arayüzü açılamadı: " + (e.message || e));
+
+  try {
+    await device.claimInterface(target.interfaceNumber);
+  } catch (firstError) {
+    // Edge can retain a stale claim after reconnecting a receipt printer.
+    try { await device.releaseInterface(target.interfaceNumber); } catch (_) { /* already released */ }
+    try { if (device.opened) await device.close(); } catch (_) { /* reopen below */ }
+    try {
+      await openAndConfigure();
+      target = findBulkOutEndpoint(device);
+      if (!target) throw new Error("Yazıcı endpoint'i bulunamadı");
+      await device.claimInterface(target.interfaceNumber);
+    } catch (retryError) {
+      const detail = retryError?.message || firstError?.message || "bilinmeyen bağlantı hatası";
+      throw new Error("Yazıcı arayüzü açılamadı. Edge'de yazıcıyı yeniden bağlayın. " + detail);
+    }
   }
+
   if (target.alternateSetting !== 0) {
     await device.selectAlternateInterface(target.interfaceNumber, target.alternateSetting);
   }
@@ -233,7 +252,18 @@ export const printOrder = async (device, order) => {
   const chunkSize = 2048;
   for (let i = 0; i < data.length; i += chunkSize) {
     const chunk = data.slice(i, i + chunkSize);
-    await device.transferOut(target.endpointNumber, chunk);
+    let sent = false;
+    let lastError = null;
+    for (let attempt = 0; attempt < 2 && !sent; attempt += 1) {
+      try {
+        await device.transferOut(target.endpointNumber, chunk);
+        sent = true;
+      } catch (error) {
+        lastError = error;
+        if (attempt === 0) await sleep(120);
+      }
+    }
+    if (!sent) throw lastError || new Error("Yazıcı veriyi kabul etmedi");
   }
 };
 

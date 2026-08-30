@@ -122,7 +122,8 @@ export default function OrderPage() {
           await printer.print(data);
           toast.success("Ödeme alındı, termal yazıcıya gönderildi");
         } catch (err) {
-          toast.error("Ödeme alındı ancak fiş yazdırılamadı: " + (err?.message || "yazıcı bağlantısını kontrol edin"));
+          try { await printer.disconnect?.(); } catch (_) { /* keep the payment result */ }
+          toast.error("Ödeme alındı ancak termal yazıcıya gönderilemedi. Edge'de yazıcıyı yeniden bağlayın.");
         }
       } else {
         // Do not open a browser print page; require the direct thermal-printer connection.

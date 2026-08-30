@@ -136,15 +136,17 @@
 ##       - working: true
 ##         agent: "testing"
 ##         comment: "LOGIN ENVIRONMENT FIX VERIFIED on external preview URL https://b1c0542a-3b17-473b-b0f3-ee2fbb926208.preview.emergentagent.com/login. ✅ ROOT CAUSE FIXED: Login request now correctly targets https://...preview.emergentagent.com/api/auth/login (NO LONGER localhost:8001). ✅ Login with password '1234' SUCCESS: HTTP 200, token received, app entered authenticated shell. ✅ No generic 'Giriş başarısız' toast for valid password. ✅ Authenticated UI verified: logout button, navigation menu, tables dashboard visible. ✅ Smoke tests PASSED: QR notification center opens correctly (empty state shown), receipt UI accessible. User-reported bug 'Girişte doğru şifre reddediliyor' is now RESOLVED."
+##       - working: true
+##         agent: "testing"
+##         comment: "WebUSB print failure fix verified on external preview. ✅ Login works, order page loads with 'Termal Yazıcı Bağla' button, NO window.print() calls in codebase, direct printer.print() path exists, WebUSB recovery code present (stale interface retry, transfer chunk retry), no-printer feedback works, no critical errors. ❌ Physical printer testing NOT POSSIBLE (hardware unavailable). User must verify with Edge + physical thermal printer."
 ## metadata:
 ##   created_by: "main_agent"
 ##   version: "1.0"
-##   test_sequence: 3
+##   test_sequence: 4
 ##   run_ui: true
 ## test_plan:
 ##   current_focus:
-##     - "Physical 55-57mm printer print test requested by user"
-##     - "Confirm direct ESC/POS path and no browser print fallback"
+##     - "User verification with physical Edge + thermal printer required"
 ##   stuck_tasks: []
 ##   test_all: false
 ##   test_priority: "high_first"
@@ -173,4 +175,10 @@
 ##     message: "RECEIPT CHANGES VERIFIED on external preview URL. ✅ (1) Print stylesheet padding: CORRECT - uses 2.5mm (0.25cm) left/right padding for 57mm receipt, NOT 1cm (verified in index.css line 70: 'padding: 2.5mm 2.5mm 4mm'). ✅ (2) Coffee cup logo: /real-coffee-cup.png loads successfully (HTTP 200, image/png) and receipt DOM includes <img src='/real-coffee-cup.png'> (Receipt.js line 32). ✅ (3) ESC/POS implementation: 36-character width layout verified in thermalPrinter.js (const WIDTH = 36, line 91), compact Font B for 55-57mm paper, loadLogoRaster() function converts logo to thermal raster (lines 56-88), CP857 Turkish encoding. ✅ (4) 'Öde & Fiş Yazdır' button: Verified in OrderPage.js lines 119-131 - does NOT call window.print() when printer not connected, shows toast 'Fiş için termal yazıcıyı bağlayın', no browser print dialog opens. Direct ESC/POS print path used when printer connected. ✅ (5) No console errors detected. ✅ (6) Mobile layout works (390x844 viewport, 8 tables visible). ALL user requirements verified and working correctly. Physical printer testing not possible (system limitation), but implementation confirmed via code review and DOM inspection."
 ##   - agent: "user"
 ##     message: "User requested a real 55-57mm printer print trial for logo, side margins, and darkness. Physical printer hardware is not available in the test environment."
+##   - agent: "user"
+##     message: "User reports payment succeeds but connected Edge thermal printer fails to print; user wants no browser print page and automatic direct receipt output."
+##   - agent: "main"
+##     message: "Added Edge WebUSB recovery: stale interface release/reopen/reclaim retry, transfer chunk retry, and printer disconnect on failure. Browser print remains disabled; direct ESC/POS is the only print path."
+##   - agent: "testing"
+##     message: "WebUSB print failure fix VERIFIED on external preview URL. ✅ CONFIRMED: (1) Login works with password '1234', (2) Order page loads with 'Termal Yazıcı Bağla' printer connection button, (3) NO window.print() calls anywhere in codebase (grep verified), (4) Direct printer.print() path exists: OrderPage.js line 122 calls printer.print(data) which invokes thermalPrinter.js printOrder() via WebUSB transferOut, (5) WebUSB recovery code present: openDevice() has stale interface release/reopen/reclaim retry (lines 199-230), printOrder() has transfer chunk retry with 2 attempts and 120ms delay (lines 248-268), (6) No-printer feedback works: toast 'Fiş için termal yazıcıyı bağlayın; yazdırma penceresi açılmadı', (7) No critical console errors (only minor accessibility warnings). ❌ LIMITATION: Physical WebUSB printer hardware NOT AVAILABLE in test environment - cannot test actual thermal printing, Edge WebUSB recovery effectiveness, or receipt logo/margins/darkness on physical paper. 📋 REQUIRES USER VERIFICATION: User must test with their Microsoft Edge browser and physical 55-57mm thermal printer to verify: (1) Printer connects via WebUSB, (2) Payment succeeds, (3) Receipt prints automatically to thermal printer, (4) NO browser print dialog opens, (5) Logo, margins (2.5mm), and darkness are acceptable. Implementation is correct per code review; physical hardware testing required to confirm user's print failure is resolved."
 #====================================================================================================
