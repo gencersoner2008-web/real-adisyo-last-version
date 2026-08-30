@@ -123,7 +123,13 @@ export default function OrderPage() {
           toast.success("Ödeme alındı, termal yazıcıya gönderildi");
         } catch (err) {
           try { await printer.disconnect?.(); } catch (_) { /* keep the payment result */ }
-          toast.error("Ödeme alındı ancak termal yazıcıya gönderilemedi. Edge'de yazıcıyı yeniden bağlayın.");
+          const detail = String(err?.message || "").toLowerCase();
+          const driverHint = detail.includes("arayüz") || detail.includes("interface") || detail.includes("claim") || detail.includes("access") || detail.includes("network");
+          toast.error(
+            driverHint
+              ? "Ödeme alındı ancak Edge yazıcıya erişemedi. Yazıcıyı kapatıp açın; Windows WebUSB/WinUSB sürücüsünü kontrol edin."
+              : "Ödeme alındı ancak termal yazıcıya gönderilemedi. Yazıcı bağlantısını kontrol edin."
+          );
         }
       } else {
         // Do not open a browser print page; require the direct thermal-printer connection.
