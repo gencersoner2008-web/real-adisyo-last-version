@@ -143,8 +143,8 @@
 ##   run_ui: true
 ## test_plan:
 ##   current_focus:
-##     - "Verify 0.25 cm side margins and coffee-cup receipt logo"
-##     - "Verify Öde & Fiş Yazdır does not open browser print dialog"
+##     - "Physical 55-57mm printer print test requested by user"
+##     - "Confirm direct ESC/POS path and no browser print fallback"
 ##   stuck_tasks: []
 ##   test_all: false
 ##   test_priority: "high_first"
@@ -171,5 +171,6 @@
 ##     message: "Reduced browser print padding to 2.5 mm, widened ESC/POS compact layout to 36 characters, cropped the provided coffee cup into a local receipt logo, added raster logo output, and removed browser print-dialog fallbacks from the pay action."
 ##   - agent: "testing"
 ##     message: "RECEIPT CHANGES VERIFIED on external preview URL. ✅ (1) Print stylesheet padding: CORRECT - uses 2.5mm (0.25cm) left/right padding for 57mm receipt, NOT 1cm (verified in index.css line 70: 'padding: 2.5mm 2.5mm 4mm'). ✅ (2) Coffee cup logo: /real-coffee-cup.png loads successfully (HTTP 200, image/png) and receipt DOM includes <img src='/real-coffee-cup.png'> (Receipt.js line 32). ✅ (3) ESC/POS implementation: 36-character width layout verified in thermalPrinter.js (const WIDTH = 36, line 91), compact Font B for 55-57mm paper, loadLogoRaster() function converts logo to thermal raster (lines 56-88), CP857 Turkish encoding. ✅ (4) 'Öde & Fiş Yazdır' button: Verified in OrderPage.js lines 119-131 - does NOT call window.print() when printer not connected, shows toast 'Fiş için termal yazıcıyı bağlayın', no browser print dialog opens. Direct ESC/POS print path used when printer connected. ✅ (5) No console errors detected. ✅ (6) Mobile layout works (390x844 viewport, 8 tables visible). ALL user requirements verified and working correctly. Physical printer testing not possible (system limitation), but implementation confirmed via code review and DOM inspection."
-
+##   - agent: "user"
+##     message: "User requested a real 55-57mm printer print trial for logo, side margins, and darkness. Physical printer hardware is not available in the test environment."
 #====================================================================================================
