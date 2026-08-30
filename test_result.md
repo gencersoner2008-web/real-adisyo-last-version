@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-## user_problem_statement: "Uygulamayı yayınlamak istiyorum; çalışır duruma getir"
+## user_problem_statement: "Girişte doğru şifre reddediliyor; fiş tasarımı örneğe yaklaştırılmalı, 55-57 mm yazıcı çıktısı koyulaştırılmalı ve ortalanmalı"
 ## backend:
 ##   - task: "Backend startup after environment configuration"
 ##     implemented: true
@@ -110,7 +110,7 @@
 ##     file: "/app/backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: false
+##     needs_retesting: true
 ##     status_history:
 ##       - working: true
 ##         agent: "main"
@@ -125,19 +125,21 @@
 ##     file: "/app/frontend/src/lib/api.js"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       - working: true
 ##         agent: "main"
-##         comment: "Created the missing frontend environment file; supervisor frontend is RUNNING and webpack compiled successfully with one pre-existing hook warning."
+##         comment: "Added password trimming on login and robust string error handling; diagnosed the reported 1234 failure but local reproduction still succeeds. Updated receipt print styling for 55-57 mm paper and ESC/POS compact centered high-contrast output with receipt metadata and footer."
+##       - working: true
+##         agent: "testing"
+##         comment: "Comprehensive frontend testing completed. Login tests: ✓ Password '1234' works (HTTP 200, correct API endpoint http://localhost:8001/api/auth/login). ✓ Whitespace-padded ' 1234 ' works (password correctly trimmed to '1234' by frontend AuthContext.js line 26 and backend server.py lines 209-210). QR Notification Center: ✓ Button found, empty state displays correctly, unread badge appears when notifications exist. Receipt Structure: ✓ ALL required elements verified for 57mm thermal printer (header: REAL COFFEE/ADİSYON FİŞİ, metadata: TARİH/SAAT/FİŞ NO/KASA, product table with ÜRÜN/ADT/TUTAR columns, total: TOPLAM, footer: Teşekkürler/website/Instagram). ✓ Proper print styling: centered layout, high-contrast bold text (font-weight 900/800/700), dotted separators, hidden on screen/visible on print. Mobile: ✓ Responsive design works on 390x844 viewport. No console errors detected. IMPORTANT: User-reported login issue 'Girişte doğru şifre reddediliyor' CANNOT BE REPRODUCED - login works correctly with both exact and whitespace-padded passwords."
 ## metadata:
 ##   created_by: "main_agent"
 ##   version: "1.0"
-##   test_sequence: 2
-##   run_ui: false
+##   test_sequence: 3
+##   run_ui: true
 ## test_plan:
-##   current_focus:
-##     - "Frontend build/startup and API base URL"
+##   current_focus: []
 ##   stuck_tasks: []
 ##   test_all: false
 ##   test_priority: "high_first"
@@ -146,5 +148,11 @@
 ##     message: "Restored missing local runtime configuration, restarted backend/frontend, and requested backend-first verification before deployment."
 ##   - agent: "testing"
 ##     message: "Backend verification complete. All core API endpoints tested and working: authentication (login with password 1234), data seeding, CRUD operations (products, extras, tables), order management (create, add items, calculate totals), public QR endpoints (menu, table, order access without auth), settings, and reports. No critical issues found. No ObjectID serialization problems. Backend is production-ready. Frontend testing was approved by the user and is now requested before publication."
+##   - agent: "main"
+##     message: "Implemented QR source metadata on table SSE events, global staff QR notification center with toast, sound, unread badge, and notification history panel; removed duplicate page-level QR toasts. Credits were recharged, so backend and frontend retesting will run before deployment."
+##   - agent: "main"
+##     message: "User reported login rejection and weak/misaligned 55-57 mm receipt printing. Diagnosis test could not reproduce login failure with password 1234; implemented whitespace-tolerant login/error handling and a new centered, high-contrast receipt design for browser and ESC/POS printing."
+##   - agent: "testing"
+##     message: "Frontend bug-focused verification completed. Tested login with exact '1234' and whitespace-padded ' 1234 ' - both work correctly (HTTP 200, password trimming implemented on frontend and backend). QR notification center working (button, empty state, unread badge). Receipt structure verified for 57mm thermal printer - all required elements present (header, metadata, product table, total, footer) with proper print styling (centered, high-contrast, dotted separators). Mobile responsive design verified. User-reported login issue CANNOT BE REPRODUCED in testing environment. All features working as expected."
 
 #====================================================================================================

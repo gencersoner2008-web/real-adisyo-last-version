@@ -154,11 +154,14 @@ async def _table_snapshot(table_id: str) -> Optional[dict]:
     }
 
 
-async def _broadcast_order_change(table_id: str) -> None:
+async def _broadcast_order_change(table_id: str, change_source: str = "staff") -> None:
     order = await get_open_order(table_id)
     await _publish(_channel_order(table_id), "order", order)
     snap = await _table_snapshot(table_id)
     if snap is not None:
+        snap["change_source"] = change_source
+        snap["change_id"] = str(uuid.uuid4())
+        snap["change_at"] = datetime.now(timezone.utc).isoformat()
         await _publish(_channel_tables(), "table", snap)
 
 
@@ -203,8 +206,9 @@ class ChangePasswordRequest(BaseModel):
 
 @api_router.post("/auth/login")
 async def login(req: LoginRequest):
-    current = await _current_password()
-    if req.password != current:
+    current = (await _current_password()).strip()
+    submitted = (req.password or "").strip()
+    if submitted != current:
         raise HTTPException(status_code=401, detail="Şifre hatalı")
     return {"token": SESSION_TOKEN}
 
@@ -679,7 +683,7 @@ async def public_remove_one(table_id: str, item_id: str):
         raise HTTPException(404, "Ürün bulunamadı")
     if not new_items:
         await db.orders.delete_one({"id": order["id"]})
-        await _broadcast_order_change(table_id)
+        await _broadcast_order_change(table_id, change_source="qr")
         return None
     order["items"] = new_items
     await apply_current_totals(order)
@@ -689,7 +693,7 @@ async def public_remove_one(table_id: str, item_id: str):
         "total": order["total"],
         "discount_percent": order["discount_percent"],
     }})
-    await _broadcast_order_change(table_id)
+    await _broadcast_order_change(table_id, change_source="qr")
     return await db.orders.find_one({"id": order["id"]}, {"_id": 0})
 
 
@@ -703,7 +707,7 @@ async def public_delete_item(table_id: str, item_id: str):
         raise HTTPException(404, "Ürün bulunamadı")
     if not new_items:
         await db.orders.delete_one({"id": order["id"]})
-        await _broadcast_order_change(table_id)
+        await _broadcast_order_change(table_id, change_source="qr")
         return None
     order["items"] = new_items
     await apply_current_totals(order)
@@ -713,7 +717,7 @@ async def public_delete_item(table_id: str, item_id: str):
         "total": order["total"],
         "discount_percent": order["discount_percent"],
     }})
-    await _broadcast_order_change(table_id)
+    await _broadcast_order_change(table_id, change_source="qr")
     return await db.orders.find_one({"id": order["id"]}, {"_id": 0})
 
 
@@ -782,7 +786,7 @@ async def public_add(table_id: str, req: AddItemRequest):
             "source": "qr",
         }},
     )
-    await _broadcast_order_change(table_id)
+    await _broadcast_order_change(table_id, change_source="qr")
     order = await db.orders.find_one({"id": order["id"]}, {"_id": 0})
     return order
 

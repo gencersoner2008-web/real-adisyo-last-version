@@ -3,9 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api, formatTL, API } from "@/lib/api";
 import { Coffee, Users, Plus, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { playChime } from "@/lib/chime";
 
 export default function TablesPage() {
   const [tables, setTables] = useState([]);
@@ -47,15 +45,7 @@ export default function TablesPage() {
           const idx = prev.findIndex((t) => t.id === upd.id);
           if (idx === -1) return [...prev, upd];
           const next = prev.slice();
-          const before = next[idx];
           next[idx] = upd;
-          // Toast when a QR customer just added items and this table becomes/is open
-          if (upd.has_open_order && upd.open_item_count > (before?.open_item_count || 0)) {
-            toast.message("QR sipariş geldi", {
-              description: `${upd.name} • ${upd.open_item_count} ürün • ${formatTL(upd.open_total)}`,
-            });
-            playChime();
-          }
           return next;
         });
         // Refresh summary lightly

@@ -23,7 +23,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (password) => {
-    const { data } = await api.post("/auth/login", { password });
+    const { data } = await api.post("/auth/login", { password: (password || "").trim() });
     localStorage.setItem("rc_token", data.token);
     setToken(data.token);
     // Seed on first login (idempotent server-side)

@@ -12,7 +12,6 @@ import Receipt from "@/components/Receipt";
 import PrinterButton from "@/components/PrinterButton";
 import HotDrinkPicker from "@/components/HotDrinkPicker";
 import { usePrinter } from "@/context/PrinterContext";
-import { playChime } from "@/lib/chime";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -73,28 +72,8 @@ export default function OrderPage() {
     if (!token) return;
     const url = `${API}/orders/stream/${tableId}?token=${encodeURIComponent(token)}`;
     const es = new EventSource(url);
-    const prevRef = { total: null, count: null };
     es.addEventListener("order", (e) => {
-      let data = null;
-      try { data = JSON.parse(e.data); } catch { data = null; }
-      // Notify when a QR customer sent something
-      if (data && data.source === "qr") {
-        const total = data.total;
-        const count = data.items?.reduce((s, i) => s + i.qty, 0) ?? 0;
-        if (prevRef.total !== null && (count > (prevRef.count ?? 0) || total > (prevRef.total ?? 0))) {
-          toast.message("QR: Müşteri sipariş gönderdi", { description: `Toplam ${count} ürün • ${formatTL(total)}` });
-          playChime();
-        }
-        prevRef.total = total;
-        prevRef.count = count;
-      } else if (data) {
-        prevRef.total = data.total;
-        prevRef.count = data.items?.reduce((s, i) => s + i.qty, 0) ?? 0;
-      } else {
-        prevRef.total = null;
-        prevRef.count = null;
-      }
-      setOrder(data);
+      try { setOrder(JSON.parse(e.data)); } catch { /* ignore malformed events */ }
     });
     es.onerror = () => { /* let browser auto-reconnect */ };
     return () => es.close();

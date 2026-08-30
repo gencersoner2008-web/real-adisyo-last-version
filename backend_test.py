@@ -2,12 +2,15 @@
 """
 Backend API Testing for Turkish Real Coffee Adisyon App
 Tests all backend endpoints with authentication and data flows
+Includes SSE (Server-Sent Events) testing for real-time notifications
 """
 
 import requests
 import json
 import sys
-from typing import Optional, Dict, Any
+import threading
+import time
+from typing import Optional, Dict, Any, List
 
 # Backend URL from frontend/.env
 BASE_URL = "http://localhost:8001/api"
@@ -41,6 +44,9 @@ class BackendTester:
         self.test_order_id: Optional[str] = None
         self.failures = []
         self.successes = []
+        self.sse_events: List[Dict[str, Any]] = []
+        self.sse_connected = False
+        self.sse_error = None
 
     def test_login(self) -> bool:
         """Test login with password 1234"""
@@ -447,6 +453,288 @@ class BackendTester:
             self.failures.append(f"Reports summary - exception: {e}")
             return False
 
+    def _sse_listener(self, url: str, duration: int = 10):
+        """Background thread to listen to SSE events"""
+        try:
+            log_info(f"SSE listener connecting to {url}...")
+            response = requests.get(url, stream=True, timeout=duration + 5)
+            
+            if response.status_code != 200:
+                self.sse_error = f"SSE connection failed: {response.status_code}"
+                log_error(self.sse_error)
+                return
+            
+            self.sse_connected = True
+            log_success("SSE connection established")
+            
+            for line in response.iter_lines(decode_unicode=True):
+                if line:
+                    if line.startswith("event:"):
+                        event_type = line.split(":", 1)[1].strip()
+                    elif line.startswith("data:"):
+                        data_str = line.split(":", 1)[1].strip()
+                        try:
+                            data = json.loads(data_str)
+                            event = {"type": event_type if 'event_type' in locals() else "unknown", "data": data}
+                            self.sse_events.append(event)
+                            log_info(f"SSE event received: {event['type']}")
+                        except json.JSONDecodeError:
+                            pass
+        except requests.exceptions.Timeout:
+            log_info("SSE listener timeout (expected)")
+        except Exception as e:
+            self.sse_error = f"SSE listener exception: {e}"
+            log_error(self.sse_error)
+
+    def test_sse_tables_stream(self) -> bool:
+        """Test SSE /tables/stream endpoint with authentication"""
+        if not self.token:
+            log_warning("Skipping SSE test - no token available")
+            return True
+        
+        log_info("Testing SSE /tables/stream endpoint...")
+        
+        # Reset SSE state
+        self.sse_events = []
+        self.sse_connected = False
+        self.sse_error = None
+        
+        # Start SSE listener in background thread
+        sse_url = f"{BASE_URL}/tables/stream?token={self.token}"
+        listener_thread = threading.Thread(target=self._sse_listener, args=(sse_url, 8))
+        listener_thread.daemon = True
+        listener_thread.start()
+        
+        # Wait for connection
+        time.sleep(2)
+        
+        if self.sse_error:
+            log_error(f"SSE connection error: {self.sse_error}")
+            self.failures.append(f"SSE tables stream - {self.sse_error}")
+            return False
+        
+        if not self.sse_connected:
+            log_error("SSE connection not established")
+            self.failures.append("SSE tables stream - connection failed")
+            return False
+        
+        # Check for initial snapshot
+        time.sleep(1)
+        snapshot_found = False
+        for event in self.sse_events:
+            if event["type"] == "snapshot":
+                snapshot_found = True
+                log_success(f"SSE initial snapshot received with {len(event['data'])} tables")
+                break
+        
+        if not snapshot_found:
+            log_error("SSE initial snapshot not received")
+            self.failures.append("SSE tables stream - no initial snapshot")
+            return False
+        
+        log_success("SSE /tables/stream endpoint working correctly")
+        self.successes.append("SSE tables stream")
+        return True
+
+    def test_qr_notification_metadata(self) -> bool:
+        """Test QR order creates notification with change_source='qr', change_id, change_at"""
+        if not self.test_table_id or not self.test_product_id or not self.token:
+            log_warning("Skipping QR notification test - missing prerequisites")
+            return True
+        
+        log_info("Testing QR notification metadata...")
+        
+        # Reset SSE state and start listener
+        self.sse_events = []
+        self.sse_connected = False
+        self.sse_error = None
+        
+        sse_url = f"{BASE_URL}/tables/stream?token={self.token}"
+        listener_thread = threading.Thread(target=self._sse_listener, args=(sse_url, 10))
+        listener_thread.daemon = True
+        listener_thread.start()
+        
+        # Wait for connection and initial snapshot
+        time.sleep(2)
+        
+        if not self.sse_connected:
+            log_error("SSE connection failed for QR notification test")
+            self.failures.append("QR notification - SSE connection failed")
+            return False
+        
+        # Clear events after initial snapshot
+        self.sse_events = []
+        
+        # Trigger a PUBLIC QR order add
+        log_info("Triggering public QR order add...")
+        try:
+            response = requests.post(
+                f"{BASE_URL}/public/orders/table/{self.test_table_id}/add",
+                json={
+                    "product_id": self.test_product_id,
+                    "size": "grande",
+                    "qty": 1,
+                    "extra_ids": []
+                },
+                timeout=10
+            )
+            
+            if response.status_code != 200:
+                log_error(f"Public QR add failed: {response.status_code} - {response.text}")
+                self.failures.append(f"QR notification - public add failed {response.status_code}")
+                return False
+            
+            order = response.json()
+            log_success(f"Public QR order added, total: {order['total']}")
+            
+            # Wait for SSE event
+            time.sleep(2)
+            
+            # Look for table event with change_source='qr'
+            qr_event_found = False
+            for event in self.sse_events:
+                if event["type"] == "table":
+                    data = event["data"]
+                    log_info(f"Table event received: {json.dumps(data, indent=2)}")
+                    
+                    # Check for required QR metadata
+                    if data.get("change_source") == "qr":
+                        qr_event_found = True
+                        
+                        # Verify all required fields
+                        if "change_id" not in data:
+                            log_error("QR event missing 'change_id'")
+                            self.failures.append("QR notification - missing change_id")
+                            return False
+                        
+                        if "change_at" not in data:
+                            log_error("QR event missing 'change_at'")
+                            self.failures.append("QR notification - missing change_at")
+                            return False
+                        
+                        if "open_total" not in data:
+                            log_error("QR event missing 'open_total'")
+                            self.failures.append("QR notification - missing open_total")
+                            return False
+                        
+                        if "open_item_count" not in data:
+                            log_error("QR event missing 'open_item_count'")
+                            self.failures.append("QR notification - missing open_item_count")
+                            return False
+                        
+                        log_success(f"✓ QR event has change_source='qr'")
+                        log_success(f"✓ QR event has change_id='{data['change_id']}'")
+                        log_success(f"✓ QR event has change_at='{data['change_at']}'")
+                        log_success(f"✓ QR event has open_total={data['open_total']}")
+                        log_success(f"✓ QR event has open_item_count={data['open_item_count']}")
+                        break
+            
+            if not qr_event_found:
+                log_error("No table event with change_source='qr' received")
+                self.failures.append("QR notification - no QR event received")
+                return False
+            
+            self.successes.append("QR notification metadata")
+            return True
+            
+        except Exception as e:
+            log_error(f"QR notification test exception: {e}")
+            self.failures.append(f"QR notification - exception: {e}")
+            return False
+
+    def test_staff_order_no_qr_notification(self) -> bool:
+        """Test staff order update does NOT create QR notification (change_source='staff')"""
+        if not self.test_table_id or not self.test_product_id or not self.token:
+            log_warning("Skipping staff order test - missing prerequisites")
+            return True
+        
+        log_info("Testing staff order does not create QR notification...")
+        
+        # Reset SSE state and start listener
+        self.sse_events = []
+        self.sse_connected = False
+        self.sse_error = None
+        
+        sse_url = f"{BASE_URL}/tables/stream?token={self.token}"
+        listener_thread = threading.Thread(target=self._sse_listener, args=(sse_url, 10))
+        listener_thread.daemon = True
+        listener_thread.start()
+        
+        # Wait for connection
+        time.sleep(2)
+        
+        if not self.sse_connected:
+            log_error("SSE connection failed for staff order test")
+            self.failures.append("Staff order - SSE connection failed")
+            return False
+        
+        # Clear events after initial snapshot
+        self.sse_events = []
+        
+        # Trigger a STAFF order add (authenticated)
+        log_info("Triggering staff order add...")
+        try:
+            response = requests.post(
+                f"{BASE_URL}/orders/table/{self.test_table_id}/add",
+                headers=self.headers,
+                json={
+                    "product_id": self.test_product_id,
+                    "size": "venti",
+                    "qty": 1,
+                    "extra_ids": []
+                },
+                timeout=10
+            )
+            
+            if response.status_code != 200:
+                log_error(f"Staff order add failed: {response.status_code} - {response.text}")
+                self.failures.append(f"Staff order - add failed {response.status_code}")
+                return False
+            
+            order = response.json()
+            log_success(f"Staff order added, total: {order['total']}")
+            
+            # Wait for SSE event
+            time.sleep(2)
+            
+            # Look for table event - should have change_source='staff' or default (not 'qr')
+            staff_event_found = False
+            for event in self.sse_events:
+                if event["type"] == "table":
+                    data = event["data"]
+                    log_info(f"Table event received: {json.dumps(data, indent=2)}")
+                    
+                    change_source = data.get("change_source", "staff")
+                    
+                    if change_source == "qr":
+                        log_error("Staff order incorrectly marked as QR notification!")
+                        self.failures.append("Staff order - incorrectly marked as QR")
+                        return False
+                    
+                    staff_event_found = True
+                    log_success(f"✓ Staff event has change_source='{change_source}' (not 'qr')")
+                    
+                    # Verify it still has metadata fields
+                    if "change_id" in data:
+                        log_success(f"✓ Staff event has change_id='{data['change_id']}'")
+                    if "change_at" in data:
+                        log_success(f"✓ Staff event has change_at='{data['change_at']}'")
+                    
+                    break
+            
+            if not staff_event_found:
+                log_error("No table event received for staff order")
+                self.failures.append("Staff order - no event received")
+                return False
+            
+            self.successes.append("Staff order (no QR notification)")
+            return True
+            
+        except Exception as e:
+            log_error(f"Staff order test exception: {e}")
+            self.failures.append(f"Staff order - exception: {e}")
+            return False
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("\n" + "="*70)
@@ -469,6 +757,9 @@ class BackendTester:
             ("Public Extras", self.test_public_extras),
             ("Public Table", self.test_public_table),
             ("Public Get Order", self.test_public_get_order),
+            ("SSE Tables Stream", self.test_sse_tables_stream),
+            ("QR Notification Metadata", self.test_qr_notification_metadata),
+            ("Staff Order (No QR Notification)", self.test_staff_order_no_qr_notification),
         ]
 
         for test_name, test_func in tests:

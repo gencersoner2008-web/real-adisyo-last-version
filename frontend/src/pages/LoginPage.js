@@ -23,7 +23,8 @@ export default function LoginPage() {
       toast.success("Hoş geldiniz");
       navigate("/");
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Giriş başarısız");
+      const detail = err?.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Giriş başarısız");
     } finally {
       setLoading(false);
     }

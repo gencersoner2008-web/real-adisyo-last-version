@@ -33,6 +33,7 @@ const ESC = 0x1B, GS = 0x1D, LF = 0x0A;
 const CMD = {
   init: () => new Uint8Array([ESC, 0x40]),
   charset_cp857: () => new Uint8Array([ESC, 0x74, 13]), // code page CP857
+  font: (n) => new Uint8Array([ESC, 0x4D, n]), // 0 = Font A, 1 = compact Font B
   align: (n) => new Uint8Array([ESC, 0x61, n]), // 0 left, 1 center, 2 right
   bold: (on) => new Uint8Array([ESC, 0x45, on ? 1 : 0]),
   size: (w, h) => new Uint8Array([GS, 0x21, ((w & 0x0F) << 4) | (h & 0x0F)]),
@@ -51,8 +52,8 @@ const concat = (chunks) => {
 
 const line = (text = "") => concat([encodeCP857(text), CMD.lf()]);
 
-// 42-char width for 80mm printers at font A (33 for font B).
-const WIDTH = 42;
+// 32 characters at compact Font B for 55-57mm paper.
+const WIDTH = 32;
 const padRight = (s, n) => (s.length >= n ? s.slice(0, n) : s + " ".repeat(n - s.length));
 const padLeft = (s, n) => (s.length >= n ? s.slice(0, n) : " ".repeat(n - s.length) + s);
 const dashes = (ch = "-") => ch.repeat(WIDTH);
@@ -75,75 +76,64 @@ const fmtTL = (n) => {
 // ---- Build ESC/POS payload for a paid order ----
 export const buildReceipt = (order) => {
   const dt = order.paid_at ? new Date(order.paid_at) : new Date();
+  const date = dt.toLocaleDateString("tr-TR");
+  const time = dt.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const receiptNo = (order.id || "").slice(0, 8).toUpperCase();
   const parts = [];
 
-  parts.push(CMD.init(), CMD.charset_cp857());
+  parts.push(CMD.init(), CMD.charset_cp857(), CMD.font(1), CMD.size(0, 0));
 
-  // Header
-  parts.push(CMD.align(1), CMD.bold(true), CMD.size(1, 1));
-  parts.push(line("REAL COFFEE ADISYON"));
-  parts.push(CMD.size(0, 0), CMD.bold(false));
-  parts.push(line("Fiş / Adisyon"));
-  parts.push(CMD.lf());
-
-  // Info block
-  parts.push(CMD.align(0));
-  parts.push(line("Masa       : " + (order.table_name || "-")));
-  parts.push(line("Tarih      : " + dt.toLocaleString("tr-TR")));
-  parts.push(line("Adisyon No : " + (order.id || "").slice(0, 8).toUpperCase()));
+  // Centered, high-contrast header for compact 55-57mm paper.
+  parts.push(CMD.align(1), CMD.bold(true), CMD.size(0, 1));
+  parts.push(line("REAL COFFEE"));
+  parts.push(CMD.size(0, 0), line("ADISYON FISI"));
   parts.push(line(dashes()));
 
-  // Column header
-  parts.push(CMD.bold(true));
-  parts.push(line(padRight("ÜRÜN", 22) + padLeft("ADT", 4) + padLeft("TUTAR", 16)));
-  parts.push(CMD.bold(false));
+  // Receipt information block.
+  parts.push(CMD.align(0), CMD.bold(true));
+  parts.push(line("TARIH : " + date));
+  parts.push(line("SAAT  : " + time));
+  parts.push(line("FIS NO: " + (receiptNo || "-")));
+  parts.push(line("KASA  : " + (order.table_name || "-")));
   parts.push(line(dashes()));
 
-  // Items
+  // Three compact columns: product, quantity, amount.
+  parts.push(line(padRight("URUN", 17) + padLeft("ADT", 4) + padLeft("TUTAR", 11)));
+  parts.push(line(dashes()));
+
   for (const it of order.items || []) {
     const name = it.name + (it.size ? " (" + sizeLabel(it.size) + ")" : "");
-    // Wrap long names
-    const first = name.slice(0, 22);
-    const rest = name.length > 22 ? name.slice(22) : "";
-    const row = padRight(first, 22) + padLeft(String(it.qty), 4) + padLeft(fmtTL(it.unit_price * it.qty), 16);
-    parts.push(line(row));
-    if (rest) {
-      // Continuation line under name only
-      let r = rest;
-      while (r.length > 0) {
-        parts.push(line(padRight(r.slice(0, 22), 22)));
-        r = r.slice(22);
-      }
+    let rest = name;
+    const first = rest.slice(0, 17);
+    rest = rest.slice(17);
+    parts.push(line(padRight(first, 17) + padLeft(String(it.qty) + "x", 4) + padLeft(fmtTL(it.unit_price * it.qty), 11)));
+    while (rest.length > 0) {
+      parts.push(line(padRight(rest.slice(0, 17), 17)));
+      rest = rest.slice(17);
     }
-    parts.push(line("  " + fmtTL(it.unit_price) + " x " + it.qty));
     for (const ex of it.extras || []) {
-      parts.push(line("  + " + ex.name + " (+" + fmtTL(ex.price) + ")"));
+      parts.push(line(padRight("+ " + ex.name, 17)));
     }
   }
 
   parts.push(line(dashes()));
 
-  // Discount block (if any)
   const hasDiscount = (order.discount_percent || 0) > 0 && (order.subtotal || 0) > 0;
   if (hasDiscount) {
     const discount = (order.subtotal || 0) - (order.total || 0);
-    parts.push(line(padRight("Ara Toplam", 22) + padLeft(fmtTL(order.subtotal), 20)));
-    parts.push(line(padRight("Happy Hour (-%" + order.discount_percent + ")", 22) + padLeft("-" + fmtTL(discount), 20)));
+    parts.push(line(padRight("ARA TOPLAM", 17) + padLeft(fmtTL(order.subtotal), 15)));
+    parts.push(line(padRight("INDIRIM (-%" + order.discount_percent + ")", 17) + padLeft("-" + fmtTL(discount), 15)));
     parts.push(line(dashes()));
   }
 
-  // Total
   parts.push(CMD.bold(true), CMD.size(0, 1));
-  parts.push(line(padRight("TOPLAM", 22) + padLeft(fmtTL(order.total), 20)));
-  parts.push(CMD.size(0, 0), CMD.bold(false));
-  parts.push(CMD.lf());
-
-  // Footer
-  parts.push(CMD.align(1));
-  parts.push(line("Bizi tercih ettiginiz icin"));
-  parts.push(line("tesekkur ederiz"));
-  parts.push(CMD.feed(3));
-  parts.push(CMD.cut());
+  parts.push(line(padRight("TOPLAM", 16) + padLeft(fmtTL(order.total), 16)));
+  parts.push(CMD.size(0, 0), CMD.align(1));
+  parts.push(line(dashes()));
+  parts.push(line("TESekkURLER!"));
+  parts.push(line("www.realcoffee.com.tr"));
+  parts.push(line("Instagram: @realcoffee.tr"));
+  parts.push(CMD.feed(4), CMD.cut());
 
   return concat(parts);
 };
