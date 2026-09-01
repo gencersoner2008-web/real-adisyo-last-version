@@ -176,14 +176,13 @@ export const buildReceipt = async (order) => {
 };
 
 // ---- WebUSB connection helpers ----
-const findBulkOutEndpoint = (device) => {
-  const conf = device.configuration;
-  if (!conf) return null;
-  for (const iface of conf.interfaces) {
-    for (const alt of iface.alternates) {
-      const ep = alt.endpoints.find((e) => e.direction === "out" && e.type === "bulk");
+const findBulkOutInConfiguration = (configuration) => {
+  for (const iface of configuration?.interfaces || []) {
+    for (const alt of iface.alternates || []) {
+      const ep = alt.endpoints?.find((e) => e.direction === "out" && e.type === "bulk");
       if (ep) {
         return {
+          configurationValue: configuration.configurationValue,
           interfaceNumber: iface.interfaceNumber,
           alternateSetting: alt.alternateSetting,
           endpointNumber: ep.endpointNumber,
@@ -194,17 +193,32 @@ const findBulkOutEndpoint = (device) => {
   return null;
 };
 
+const findBulkOutEndpoint = (device) => findBulkOutInConfiguration(device.configuration);
+
+const findBulkOutConfiguration = (device) => {
+  for (const configuration of device.configurations || []) {
+    const target = findBulkOutInConfiguration(configuration);
+    if (target) return target;
+  }
+  return null;
+};
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const openDevice = async (device) => {
   const openAndConfigure = async () => {
     if (!device.opened) await device.open();
-    if (!device.configuration) await device.selectConfiguration(1);
+    const descriptor = findBulkOutConfiguration(device);
+    if (!descriptor) throw new Error("ZJ-5890K için bulk-out endpoint bulunamadı");
+    if (!device.configuration || device.configuration.configurationValue !== descriptor.configurationValue) {
+      await device.selectConfiguration(descriptor.configurationValue);
+    }
+    return descriptor;
   };
 
   await openAndConfigure();
   let target = findBulkOutEndpoint(device);
-  if (!target) throw new Error("Yazıcıda uygun bulk-out endpoint bulunamadı");
+  if (!target) throw new Error("ZJ-5890K yazıcı endpoint'i bulunamadı");
 
   try {
     await device.claimInterface(target.interfaceNumber);
