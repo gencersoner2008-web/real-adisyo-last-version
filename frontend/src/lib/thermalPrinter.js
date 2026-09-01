@@ -37,6 +37,7 @@ const CMD = {
   align: (n) => new Uint8Array([ESC, 0x61, n]), // 0 left, 1 center, 2 right
   bold: (on) => new Uint8Array([ESC, 0x45, on ? 1 : 0]),
   size: (w, h) => new Uint8Array([GS, 0x21, ((w & 0x0F) << 4) | (h & 0x0F)]),
+  leftMargin: (dots) => new Uint8Array([GS, 0x4C, dots & 0xFF, (dots >> 8) & 0xFF]),
   raster: (widthBytes, height) => new Uint8Array([GS, 0x76, 0x30, 0x00, widthBytes & 0xFF, (widthBytes >> 8) & 0xFF, height & 0xFF, (height >> 8) & 0xFF]),
   feed: (n) => new Uint8Array([ESC, 0x64, n]),
   cut: () => new Uint8Array([GS, 0x56, 0x00]),
@@ -126,8 +127,8 @@ export const buildReceipt = async (order) => {
   parts.push(CMD.size(0, 0), line("ADISYON FISI"));
   parts.push(line(dashes()));
 
-  // Center every physical receipt line so the printer's printable area is balanced.
-  parts.push(CMD.align(1), CMD.bold(true));
+  // Keep the approved centered brand header untouched; shift only the receipt body 2.5mm right.
+  parts.push(CMD.align(1), CMD.leftMargin(20), CMD.bold(true));
   parts.push(line("TARIH : " + date));
   parts.push(line("SAAT  : " + time));
   parts.push(line("FIS NO: " + (receiptNo || "-")));
@@ -163,9 +164,11 @@ export const buildReceipt = async (order) => {
     parts.push(line(dashes()));
   }
 
-  parts.push(CMD.bold(true), CMD.size(0, 1));
+  // Total and brand footer stay centered with the default zero margin.
+  parts.push(CMD.leftMargin(0), CMD.align(1), CMD.bold(true), CMD.size(0, 1));
   parts.push(line(padRight("TOPLAM", 18) + padLeft(fmtTL(order.total), 18)));
-  parts.push(CMD.size(0, 0), CMD.align(1));
+  // Restore the centered default for the approved total/footer brand block.
+  parts.push(CMD.size(0, 0), CMD.leftMargin(0), CMD.align(1));
   parts.push(line(dashes()));
   parts.push(line("TESekkURLER!"));
   parts.push(line("www.realcoffee.com.tr"));

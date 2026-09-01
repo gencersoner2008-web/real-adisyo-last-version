@@ -195,4 +195,12 @@
 ##     message: "User reports successful POS-5890K printing and requests the physical receipt text to be centered; current output is right-shifted with approximately 1-1.5 cm left margin and 0.25 cm right margin."
 ##   - agent: "main"
 ##     message: "Changed the ESC/POS receipt body to ESC/POS center alignment for every physical line while preserving the no-browser-print flow."
+##   - agent: "user"
+##     message: "User confirmed logo/header/footer text is centered and requested all other physical receipt text shift 0.25 cm right."
+##   - agent: "main"
+##     message: "Added a 20-dot GS L left margin only around the receipt body; logo, REAL COFFEE ADISYON FISI, teşekkürler, website, Instagram, total/footer reset to zero margin and remain centered."
+##   - agent: "testing"
+##     message: "Alignment review found the total line was still printed before the zero-margin reset; physical hardware unavailable, but code review identified this ordering issue."
+##   - agent: "main"
+##     message: "Moved the zero-margin and center-alignment commands before TOPLAM so total/footer remain centered while only the body shifts 2.5 mm right."
 #====================================================================================================
