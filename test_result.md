@@ -203,4 +203,8 @@
 ##     message: "Alignment review found the total line was still printed before the zero-margin reset; physical hardware unavailable, but code review identified this ordering issue."
 ##   - agent: "main"
 ##     message: "Moved the zero-margin and center-alignment commands before TOPLAM so total/footer remain centered while only the body shifts 2.5 mm right."
+##   - agent: "user"
+##     message: "User clarified total body shift should be 0.75 cm to the right."
+##   - agent: "main"
+##     message: "Increased only the ESC/POS body GS L offset from 20 to 60 dots (approximately 7.5 mm); centered logo/header/total/footer remain at zero margin."
 #====================================================================================================

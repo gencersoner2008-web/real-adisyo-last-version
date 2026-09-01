@@ -88,7 +88,7 @@ const loadLogoRaster = async () => {
   }
 };
 
-// 36 characters at compact Font B for 55-57mm paper with 2.5mm side margins.
+// 36 characters at compact Font B for 55-57mm paper; body offset is configured separately.
 const WIDTH = 36;
 const padRight = (s, n) => (s.length >= n ? s.slice(0, n) : s + " ".repeat(n - s.length));
 const padLeft = (s, n) => (s.length >= n ? s.slice(0, n) : " ".repeat(n - s.length) + s);
@@ -127,8 +127,8 @@ export const buildReceipt = async (order) => {
   parts.push(CMD.size(0, 0), line("ADISYON FISI"));
   parts.push(line(dashes()));
 
-  // Keep the approved centered brand header untouched; shift only the receipt body 2.5mm right.
-  parts.push(CMD.align(1), CMD.leftMargin(20), CMD.bold(true));
+  // Keep the approved centered brand header untouched; shift only the receipt body 7.5mm right.
+  parts.push(CMD.align(1), CMD.leftMargin(60), CMD.bold(true));
   parts.push(line("TARIH : " + date));
   parts.push(line("SAAT  : " + time));
   parts.push(line("FIS NO: " + (receiptNo || "-")));
