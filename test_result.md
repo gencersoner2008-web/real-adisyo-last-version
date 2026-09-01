@@ -207,4 +207,8 @@
 ##     message: "User clarified total body shift should be 0.75 cm to the right."
 ##   - agent: "main"
 ##     message: "Increased only the ESC/POS body GS L offset from 20 to 60 dots (approximately 7.5 mm); centered logo/header/total/footer remain at zero margin."
+##   - agent: "user"
+##     message: "User reports preview and linked app use different receipt settings; linked receipt body is too far right. Requested default centered receipt settings and updated website, Instagram, and thank-you text."
+##   - agent: "main"
+##     message: "Reset ESC/POS body margin to default zero centered alignment and synchronized browser/ESC-POS footer content: TEŞEKKÜRLER!, www.realcoffeeturkey.com, Instagram: @rrealcoffee."
 #====================================================================================================

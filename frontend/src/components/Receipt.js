@@ -97,9 +97,9 @@ export default function Receipt({ order, onDone }) {
         <span>{formatTL(order.total)}</span>
       </div>
       <div style={separatorStyle} />
-      <div style={{ textAlign: "center", fontWeight: 800, fontSize: 14, marginTop: 9 }}>Teşekkürler!</div>
-      <div style={{ textAlign: "center", fontSize: 10, fontWeight: 700, marginTop: 5 }}>www.realcoffee.com.tr</div>
-      <div style={{ textAlign: "center", fontSize: 10, fontWeight: 700, marginTop: 3 }}>Instagram: @realcoffee.tr</div>
+      <div style={{ textAlign: "center", fontWeight: 900, fontSize: 14, marginTop: 9 }}>TEŞEKKÜRLER!</div>
+      <div style={{ textAlign: "center", fontSize: 10, fontWeight: 700, marginTop: 5 }}>www.realcoffeeturkey.com</div>
+      <div style={{ textAlign: "center", fontSize: 10, fontWeight: 700, marginTop: 3 }}>Instagram: @rrealcoffee</div>
       <div style={{ textAlign: "center", fontSize: 9, marginTop: 7 }}>Bizi tercih ettiğiniz için teşekkür ederiz.</div>
     </div>
   );
