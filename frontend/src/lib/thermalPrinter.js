@@ -126,8 +126,8 @@ export const buildReceipt = async (order) => {
   parts.push(CMD.size(0, 0), line("ADISYON FISI"));
   parts.push(line(dashes()));
 
-  // Receipt information block.
-  parts.push(CMD.align(0), CMD.bold(true));
+  // Center every physical receipt line so the printer's printable area is balanced.
+  parts.push(CMD.align(1), CMD.bold(true));
   parts.push(line("TARIH : " + date));
   parts.push(line("SAAT  : " + time));
   parts.push(line("FIS NO: " + (receiptNo || "-")));
