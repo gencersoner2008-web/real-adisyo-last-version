@@ -110,7 +110,7 @@
 ##     file: "/app/backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       - working: true
 ##         agent: "main"
@@ -118,6 +118,9 @@
 ##       - working: true
 ##         agent: "testing"
 ##         comment: "Comprehensive backend testing completed successfully. All 14 API endpoint tests passed: (1) Login with password 1234 ✓, (2) Token verification ✓, (3) Seed data ✓, (4) Get products (14 items) ✓, (5) Get extras (8 items) ✓, (6) Get tables (8 items) ✓, (7) Create order & add item (2x Espresso tall = 110 TL) ✓, (8) Get order ✓, (9) Settings ✓, (10) Reports summary ✓, (11) Public menu ✓, (12) Public extras ✓, (13) Public table ✓, (14) Public get order ✓. No ObjectID serialization issues detected. Order totals calculation working correctly (subtotal: 110.0, total: 110.0, discount: 0%). Backend is fully functional and ready for deployment."
+##       - working: true
+##         agent: "testing"
+##         comment: "CATALOG SYNC VERIFICATION COMPLETE ✅ Backend startup successful with catalog persistence. (1) Startup log confirms: 'Preview catalog synced: 36 products, 21 tables, 62 extras' ✓ (2) Versioned sync marker 'preview-catalog-2026-08-30-v1' set in settings ✓ (3) Database counts verified: EXACTLY 36 products, 21 tables, 62 extras ✓ (4) Orders preserved: sync only targets products/tables/extras by UUID using replace_one with upsert=True ✓ (5) Login with password '1234' works ✓ (6) All GET endpoints working (products, tables, extras, settings) ✓ (7) Extras for cold/other products: 8 cold products have configurable extras (Iced Latte: 5, Iced Macchiato: 5, Frappe: 7, Frozen: 6, Kutu İçecek: 10, etc.); 0 other products with extras (expected per catalog) ✓ (8) Hot product active sizes: 10 products with size restrictions (Espresso: tall/grande, Americano/Latte/Cappuccino: tall/grande/venti, Flat White/Cortado: tall only, Türk Kahvesi: tall/grande, Bitki Çayı: grande only) ✓ (9) Order creation & totals: 2x Espresso tall = 180.0 TL (subtotal: 180.0, total: 180.0) ✓ (10) No ObjectID serialization errors in any endpoint ✓ (11) Sync idempotency: implementation checks version marker and skips if already synced ✓ (12) Production safety: sync uses replace_one({'id': uuid}, upsert=True) - only updates/inserts catalog UUIDs, preserves production-only records ✓ NO DEPLOYMENT BLOCKERS. Backend catalog sync is working correctly and ready for production deployment."
 ## frontend:
 ##   - task: "Frontend startup and API environment configuration"
 ##     implemented: true
@@ -211,4 +214,29 @@
 ##     message: "User reports preview and linked app use different receipt settings; linked receipt body is too far right. Requested default centered receipt settings and updated website, Instagram, and thank-you text."
 ##   - agent: "main"
 ##     message: "Reset ESC/POS body margin to default zero centered alignment and synchronized browser/ESC-POS footer content: TEŞEKKÜRLER!, www.realcoffeeturkey.com, Instagram: @rrealcoffee."
+##   - agent: "user"
+##     message: "User requested extras to be available for cold and other products, not only hot drinks."
+##   - agent: "main"
+##     message: "Generalized backend extra pricing/snapshots to all categories and changed staff/QR product option picker to show optional extras for hot, cold, and other products; hot drinks still show size selection."
+##   - agent: "user"
+##     message: "User clarified they also want cold/other product extras managed in Products like hot product extras: selectable, editable, and restrictable per product."
+##   - agent: "main"
+##     message: "Moved the allowed-extras selector out of the hot-only form branch so cold and other products can configure all or selected extras; all category payloads now persist allowed_extra_ids."
+##   - agent: "user"
+##     message: "User requested per-hot-product active/inactive size options, with some hot products offering only two sizes."
+##   - agent: "main"
+##     message: "Added available_sizes to the backend product model and hot-order validation; Products management now edits active sizes, and staff/QR pickers and product cards show only active sizes."
+##   - agent: "user"
+##     message: "User requested a scrollbar in the product edit screen because the extras list is long and overflows the screen."
+##   - agent: "main"
+##     message: "Made product edit dialog viewport-limited and vertically scrollable, kept footer accessible, and added a max-height scrollbar to the extras checkbox list."
+##   - agent: "user"
+##     message: "User reports manually added preview tables/products/extras missing from published app and requests all current data and code changes be published."
+##   - agent: "deployer"
+##     message: "Production uses a separate Atlas DB; live URL https://app-launch-2677.emergent.host, existing production has 70 orders and must not be overwritten by a full preview restore."
+##   - agent: "main"
+##     message: "Exported current preview catalog (36 products, 21 tables, 62 extras) and added one-time versioned startup sync that upserts/replaces only these catalog collections by UUID, preserves orders and production-only records, and records a settings marker. Local sync completed successfully."
+##   - agent: "testing"
+##     message: "CATALOG SYNC VERIFICATION COMPLETE ✅ All 12 backend tests passed successfully. Verified: (1) Backend startup with sync log message ✓, (2) Exact catalog counts: 36 products, 21 tables, 62 extras ✓, (3) Versioned sync marker set (preview-catalog-2026-08-30-v1) ✓, (4) Orders preserved (sync only targets catalog collections by UUID) ✓, (5) Authentication with password 1234 ✓, (6) All GET endpoints working ✓, (7) Extras available for cold products (8 products configured) ✓, (8) Hot product active sizes working (10 products with size restrictions) ✓, (9) Order creation and totals calculation correct (2x Espresso tall = 180 TL) ✓, (10) No ObjectID serialization errors ✓, (11) Sync idempotency (checks version marker) ✓, (12) Production records safety (replace_one by UUID with upsert) ✓. NO DEPLOYMENT BLOCKERS FOUND. Backend is production-ready."
+
 #====================================================================================================

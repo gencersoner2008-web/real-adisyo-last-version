@@ -27,6 +27,8 @@ api_router = APIRouter(prefix="/api")
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "1234")
 SESSION_TOKEN = "real-coffee-session-token"  # simple, single-user
 Category = Literal["hot", "cold", "other"]
+HotSize = Literal["tall", "grande", "venti"]
+ALL_HOT_SIZES = ["tall", "grande", "venti"]
 
 
 # --------- Models ---------
@@ -42,6 +44,7 @@ class ProductCreate(BaseModel):
     price_grande: Optional[float] = None
     price_venti: Optional[float] = None
     price: Optional[float] = None  # for cold & other
+    available_sizes: Optional[List[HotSize]] = None  # hot only; missing means all sizes
     # None (missing) = all extras allowed; [] = none; [ids] = restrict to these
     allowed_extra_ids: Optional[List[str]] = None
 
@@ -436,8 +439,10 @@ async def add_item(table_id: str, req: AddItemRequest, _: bool = Depends(require
     # Determine price + size label
     size_label = None
     if product["category"] == "hot":
-        if req.size not in ("tall", "grande", "venti"):
-            raise HTTPException(400, "Sıcak içecek için boy seçiniz (tall/grande/venti)")
+        available_sizes = product.get("available_sizes")
+        allowed_sizes = available_sizes if isinstance(available_sizes, list) and available_sizes else ALL_HOT_SIZES
+        if req.size not in allowed_sizes:
+            raise HTTPException(400, "Bu ürün için seçilen boy aktif değil")
         unit_price = product[f"price_{req.size}"]
         size_label = req.size
     else:
@@ -446,7 +451,7 @@ async def add_item(table_id: str, req: AddItemRequest, _: bool = Depends(require
 
     # Extras only allowed for hot drinks; snapshot & add to unit_price
     extras_snap = []
-    if req.extra_ids and product["category"] == "hot":
+    if req.extra_ids:
         allowed = product.get("allowed_extra_ids")
         eff_ids = req.extra_ids if allowed is None else [i for i in req.extra_ids if i in allowed]
         extras_snap = await _snapshot_extras(eff_ids)
@@ -731,8 +736,10 @@ async def public_add(table_id: str, req: AddItemRequest):
         raise HTTPException(404, "Ürün bulunamadı")
     size_label = None
     if product["category"] == "hot":
-        if req.size not in ("tall", "grande", "venti"):
-            raise HTTPException(400, "Boy seçiniz")
+        available_sizes = product.get("available_sizes")
+        allowed_sizes = available_sizes if isinstance(available_sizes, list) and available_sizes else ALL_HOT_SIZES
+        if req.size not in allowed_sizes:
+            raise HTTPException(400, "Bu ürün için seçilen boy aktif değil")
         unit_price = product[f"price_{req.size}"]
         size_label = req.size
     else:
@@ -740,7 +747,7 @@ async def public_add(table_id: str, req: AddItemRequest):
         size_label = "standart" if product["category"] == "cold" else None
 
     extras_snap = []
-    if req.extra_ids and product["category"] == "hot":
+    if req.extra_ids:
         allowed = product.get("allowed_extra_ids")
         eff_ids = req.extra_ids if allowed is None else [i for i in req.extra_ids if i in allowed]
         extras_snap = await _snapshot_extras(eff_ids)
@@ -1036,6 +1043,39 @@ app.add_middleware(
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+
+PREVIEW_CATALOG_VERSION = "preview-catalog-2026-08-30-v1"
+
+
+async def sync_preview_catalog():
+    catalog_path = ROOT_DIR / "preview_catalog.json"
+    if not catalog_path.exists():
+        logger.warning("Preview catalog file not found; skipping catalog sync")
+        return
+    marker = await db.settings.find_one({"_id": "app"}, {"catalog_sync_version": 1}) or {}
+    if marker.get("catalog_sync_version") == PREVIEW_CATALOG_VERSION:
+        return
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    for collection_name in ("products", "tables", "extras"):
+        for document in catalog.get(collection_name, []):
+            await db[collection_name].replace_one({"id": document["id"]}, document, upsert=True)
+    await db.settings.update_one(
+        {"_id": "app"},
+        {"$set": {"catalog_sync_version": PREVIEW_CATALOG_VERSION, "catalog_synced_at": datetime.now(timezone.utc)}},
+        upsert=True,
+    )
+    logger.info(
+        "Preview catalog synced: %s products, %s tables, %s extras",
+        len(catalog.get("products", [])),
+        len(catalog.get("tables", [])),
+        len(catalog.get("extras", [])),
+    )
+
+
+@app.on_event("startup")
+async def startup_catalog_sync():
+    await sync_preview_catalog()
 
 
 @app.on_event("shutdown")

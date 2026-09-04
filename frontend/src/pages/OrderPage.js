@@ -237,15 +237,17 @@ export default function OrderPage() {
                     <button
                       key={p.id}
                       data-testid={`product-card-${p.id}`}
-                      onClick={() => (p.category === "hot" ? setSizePicker(p) : addItem(p))}
+                      onClick={() => setSizePicker(p)}
                       className="text-left rounded-2xl bg-white border border-[#E6DDD1] p-5 hover:-translate-y-1 transition-transform card-shadow"
                     >
                       <p className="font-display text-lg font-semibold text-[#2C1F16]">{p.name}</p>
                       {p.category === "hot" ? (
                         <div className="mt-3 text-sm text-[#6B5D54] space-y-1">
-                          <div className="flex justify-between"><span>Tall</span><span className="font-medium text-[#2C1F16]">{formatTL(p.price_tall)}</span></div>
-                          <div className="flex justify-between"><span>Grande</span><span className="font-medium text-[#2C1F16]">{formatTL(p.price_grande)}</span></div>
-                          <div className="flex justify-between"><span>Venti</span><span className="font-medium text-[#2C1F16]">{formatTL(p.price_venti)}</span></div>
+                        {["tall", "grande", "venti"]
+                          .filter((s) => !Array.isArray(p.available_sizes) || p.available_sizes.includes(s))
+                          .map((s) => (
+                            <div key={s} className="flex justify-between"><span>{sizeLabel(s)}</span><span className="font-medium text-[#2C1F16]">{formatTL(p[`price_${s}`])}</span></div>
+                          ))}
                         </div>
                       ) : (
                         <p className="mt-3 text-[#C8664D] font-display text-xl font-bold">{formatTL(p.price)}</p>
@@ -350,7 +352,7 @@ export default function OrderPage() {
         </div>
       </aside>
 
-      {/* Size + extras picker for hot drinks */}
+      {/* Product options picker: sizes for hot drinks, extras for every category */}
       <HotDrinkPicker
         product={sizePicker}
         extras={extras}

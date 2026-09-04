@@ -7,9 +7,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { formatTL, sizeLabel } from "@/lib/api";
 import { Plus } from "lucide-react";
 
-// Reusable picker for hot drinks: choose size + optional extras (syrups/milk).
+const HOT_SIZES = ["tall", "grande", "venti"];
+
+// Reusable picker for all products: hot drinks choose size; every category can choose extras.
 // Props: product, extras, open, onOpenChange, onSubmit(size, extra_ids)
 export default function HotDrinkPicker({ product, extras = [], open, onOpenChange, onSubmit }) {
+  const isHot = product?.category === "hot";
+  const availableSizes = useMemo(
+    () => (isHot && Array.isArray(product?.available_sizes) && product.available_sizes.length > 0 ? product.available_sizes : HOT_SIZES),
+    [isHot, product?.available_sizes]
+  );
   const [size, setSize] = useState("grande");
   const [selectedExtras, setSelectedExtras] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -24,12 +31,14 @@ export default function HotDrinkPicker({ product, extras = [], open, onOpenChang
 
   useEffect(() => {
     if (open) {
-      setSize("grande");
+      setSize(availableSizes[0] || "grande");
       setSelectedExtras([]);
     }
-  }, [open, product?.id]);
+  }, [open, product?.id, availableSizes]);
 
-  const basePrice = product ? product[`price_${size}`] || 0 : 0;
+  const basePrice = product
+    ? (isHot ? product[`price_${size}`] || 0 : product.price || 0)
+    : 0;
   const extrasTotal = useMemo(
     () => selectedExtras.reduce((s, id) => s + (extras.find((e) => e.id === id)?.price || 0), 0),
     [selectedExtras, extras]
@@ -44,7 +53,7 @@ export default function HotDrinkPicker({ product, extras = [], open, onOpenChang
     if (!product) return;
     setBusy(true);
     try {
-      await onSubmit(size, selectedExtras);
+      await onSubmit(isHot ? size : null, selectedExtras);
       onOpenChange(false);
     } finally {
       setBusy(false);
@@ -61,26 +70,28 @@ export default function HotDrinkPicker({ product, extras = [], open, onOpenChang
         </div>
 
         <div className="px-6 pb-4 overflow-y-auto space-y-6">
-          <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-[#6B5D54] mb-3">Boy</p>
-            <div className="grid grid-cols-3 gap-3">
-              {["tall", "grande", "venti"].map((s) => (
-                <button
-                  key={s}
-                  data-testid={`size-${s}`}
-                  onClick={() => setSize(s)}
-                  className={`rounded-xl p-4 border-2 text-center transition-colors ${
-                    size === s
-                      ? "border-[#C8664D] bg-[#FFF4EE]"
-                      : "border-[#E6DDD1] bg-white hover:border-[#C8664D]/40"
-                  }`}
-                >
-                  <p className="font-display font-semibold">{sizeLabel(s)}</p>
-                  <p className="text-[#C8664D] font-bold mt-1">{formatTL(product?.[`price_${s}`])}</p>
-                </button>
-              ))}
+          {isHot && (
+            <div>
+              <p className="text-xs uppercase tracking-[0.24em] text-[#6B5D54] mb-3">Boy</p>
+              <div className="grid grid-cols-3 gap-3">
+                {availableSizes.map((s) => (
+                  <button
+                    key={s}
+                    data-testid={`size-${s}`}
+                    onClick={() => setSize(s)}
+                    className={`rounded-xl p-4 border-2 text-center transition-colors ${
+                      size === s
+                        ? "border-[#C8664D] bg-[#FFF4EE]"
+                        : "border-[#E6DDD1] bg-white hover:border-[#C8664D]/40"
+                    }`}
+                  >
+                    <p className="font-display font-semibold">{sizeLabel(s)}</p>
+                    <p className="text-[#C8664D] font-bold mt-1">{formatTL(product?.[`price_${s}`])}</p>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {shownExtras.length > 0 && (
             <div>

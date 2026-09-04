@@ -208,14 +208,17 @@ export default function QrOrderPage() {
                 <button
                   key={p.id}
                   data-testid={`qr-product-${p.id}`}
-                  onClick={() => (p.category === "hot" ? setSizePicker(p) : send(p))}
+                  onClick={() => setSizePicker(p)}
                   className="text-left rounded-2xl bg-white border border-[#E6DDD1] p-4 hover:border-[#C8664D] transition-colors card-shadow flex items-center justify-between gap-3"
                 >
                   <div>
                     <p className="font-display font-semibold">{p.name}</p>
                     {p.category === "hot" ? (
                       <p className="text-sm text-[#6B5D54] mt-1">
-                        Tall {formatTL(p.price_tall)} • Grande {formatTL(p.price_grande)} • Venti {formatTL(p.price_venti)}
+                        {["tall", "grande", "venti"]
+                          .filter((s) => !Array.isArray(p.available_sizes) || p.available_sizes.includes(s))
+                          .map((s) => `${sizeLabel(s)} ${formatTL(p[`price_${s}`])}`)
+                          .join(" • ")}
                       </p>
                     ) : (
                       <p className="text-[#C8664D] font-bold mt-1">{formatTL(p.price)}</p>

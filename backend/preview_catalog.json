@@ -1,0 +1,1056 @@
+{
+  "products": [
+    {
+      "name": "Espresso",
+      "category": "hot",
+      "price_tall": 90.0,
+      "price_grande": 115.0,
+      "price_venti": 0.0,
+      "price": null,
+      "allowed_extra_ids": [],
+      "id": "9b0812c1-074f-4a43-98da-bd772b19d99c",
+      "created_at": "2026-08-30T14:53:33.892719+00:00",
+      "available_sizes": [
+        "tall",
+        "grande"
+      ]
+    },
+    {
+      "name": "Americano",
+      "category": "hot",
+      "price_tall": 150.0,
+      "price_grande": 160.0,
+      "price_venti": 170.0,
+      "price": null,
+      "allowed_extra_ids": [
+        "c852093d-38ee-4f85-b44d-5ca9da96d995",
+        "3eb195f4-565b-4eab-952f-5f0e30ad4820"
+      ],
+      "id": "0fc3cd5a-2c6f-48f0-9f4e-8634b37d1b85",
+      "created_at": "2026-08-30T14:53:33.919204+00:00",
+      "available_sizes": [
+        "tall",
+        "grande",
+        "venti"
+      ]
+    },
+    {
+      "name": "Latte",
+      "category": "hot",
+      "price_tall": 165.0,
+      "price_grande": 175.0,
+      "price_venti": 185.0,
+      "price": null,
+      "allowed_extra_ids": [
+        "c852093d-38ee-4f85-b44d-5ca9da96d995",
+        "ecd76667-3b3e-4bdd-adb0-e4733144eaf4",
+        "29079d59-f35a-47cb-af87-65cf7a36f0e7",
+        "d47ca388-120d-4914-a15f-a0ed7f55e0b2",
+        "6244174a-970a-4617-bc3b-15834be68fe3",
+        "7f685532-ce9e-4d8c-9d28-487bc6f1278d",
+        "8d7e4a7c-6a3e-4e9d-a5e1-ca8ad8a32e76"
+      ],
+      "id": "b9b63026-bac0-4caf-ae22-ee47b50a2a7d",
+      "created_at": "2026-08-30T14:53:33.919635+00:00",
+      "available_sizes": [
+        "tall",
+        "grande",
+        "venti"
+      ]
+    },
+    {
+      "name": "Cappuccino",
+      "category": "hot",
+      "price_tall": 165.0,
+      "price_grande": 175.0,
+      "price_venti": 185.0,
+      "price": null,
+      "allowed_extra_ids": [
+        "c852093d-38ee-4f85-b44d-5ca9da96d995",
+        "29079d59-f35a-47cb-af87-65cf7a36f0e7",
+        "6244174a-970a-4617-bc3b-15834be68fe3",
+        "7f685532-ce9e-4d8c-9d28-487bc6f1278d",
+        "d47ca388-120d-4914-a15f-a0ed7f55e0b2",
+        "ecd76667-3b3e-4bdd-adb0-e4733144eaf4",
+        "8d7e4a7c-6a3e-4e9d-a5e1-ca8ad8a32e76"
+      ],
+      "id": "85a80b50-9c30-4b1e-92ff-7524da8fc74a",
+      "created_at": "2026-08-30T14:53:33.919920+00:00",
+      "available_sizes": [
+        "tall",
+        "grande",
+        "venti"
+      ]
+    },
+    {
+      "name": "Mocha",
+      "category": "hot",
+      "price_tall": 205.0,
+      "price_grande": 215.0,
+      "price_venti": 225.0,
+      "price": null,
+      "allowed_extra_ids": [],
+      "id": "8ce80e24-2dc9-43a5-8550-1ae96e08a0b7",
+      "created_at": "2026-08-30T14:53:33.920177+00:00",
+      "available_sizes": [
+        "tall",
+        "grande",
+        "venti"
+      ]
+    },
+    {
+      "name": "Filter Coffee",
+      "category": "hot",
+      "price_tall": 150.0,
+      "price_grande": 160.0,
+      "price_venti": 170.0,
+      "price": null,
+      "allowed_extra_ids": [
+        "3eb195f4-565b-4eab-952f-5f0e30ad4820"
+      ],
+      "id": "1249ca08-efc3-4535-b9db-cd3551273f13",
+      "created_at": "2026-08-30T14:53:33.920471+00:00"
+    },
+    {
+      "name": "Iced Latte",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 185.0,
+      "allowed_extra_ids": [
+        "ecd76667-3b3e-4bdd-adb0-e4733144eaf4",
+        "d47ca388-120d-4914-a15f-a0ed7f55e0b2",
+        "6244174a-970a-4617-bc3b-15834be68fe3",
+        "7f685532-ce9e-4d8c-9d28-487bc6f1278d",
+        "e16076a7-4c33-45a8-a369-8ba9ea9b243a"
+      ],
+      "id": "2b2d7ec5-9c74-4ee4-ab97-eab93d9ebac0",
+      "created_at": "2026-08-30T14:53:33.920687+00:00",
+      "available_sizes": null
+    },
+    {
+      "name": "Iced Americano",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 175.0,
+      "allowed_extra_ids": [],
+      "id": "a9abb5c4-c3ea-4c84-96d1-8af81a0ec0a1",
+      "created_at": "2026-08-30T14:53:33.920894+00:00",
+      "available_sizes": null
+    },
+    {
+      "name": "Iced Filter Coffee",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 175.0,
+      "allowed_extra_ids": [
+        "3eb195f4-565b-4eab-952f-5f0e30ad4820"
+      ],
+      "id": "a193657a-f4e8-4272-ab1e-62f574485756",
+      "created_at": "2026-08-30T14:53:33.921098+00:00",
+      "available_sizes": null
+    },
+    {
+      "name": "Iced Mocha",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "allowed_extra_ids": [],
+      "id": "2e4da4a3-9142-478f-9928-446f674479e7",
+      "created_at": "2026-08-30T14:53:33.921314+00:00",
+      "available_sizes": null
+    },
+    {
+      "name": "Pasta Çesitleri",
+      "category": "other",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 245.0,
+      "allowed_extra_ids": [],
+      "id": "f1e684e2-7d8b-421f-9edf-822c690f83df",
+      "created_at": "2026-08-30T14:53:33.921517+00:00",
+      "available_sizes": null
+    },
+    {
+      "name": "Sandviç",
+      "category": "other",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "allowed_extra_ids": [],
+      "id": "a1430769-6384-4cdf-a507-c54d186fa3dd",
+      "created_at": "2026-08-30T14:53:33.921714+00:00",
+      "available_sizes": null
+    },
+    {
+      "name": "White Mocha",
+      "category": "hot",
+      "price_tall": 205.0,
+      "price_grande": 215.0,
+      "price_venti": 225.0,
+      "price": null,
+      "allowed_extra_ids": [
+        "c852093d-38ee-4f85-b44d-5ca9da96d995",
+        "29079d59-f35a-47cb-af87-65cf7a36f0e7"
+      ],
+      "id": "235eeff2-f604-4f62-82d3-dde4fa7e9e7b",
+      "created_at": "2026-09-04T18:19:33.409214+00:00"
+    },
+    {
+      "name": "Macchiato",
+      "category": "hot",
+      "price_tall": 165.0,
+      "price_grande": 175.0,
+      "price_venti": 185.0,
+      "price": null,
+      "allowed_extra_ids": [
+        "c852093d-38ee-4f85-b44d-5ca9da96d995",
+        "ecd76667-3b3e-4bdd-adb0-e4733144eaf4",
+        "d47ca388-120d-4914-a15f-a0ed7f55e0b2",
+        "7f685532-ce9e-4d8c-9d28-487bc6f1278d",
+        "8d7e4a7c-6a3e-4e9d-a5e1-ca8ad8a32e76",
+        "6244174a-970a-4617-bc3b-15834be68fe3",
+        "29079d59-f35a-47cb-af87-65cf7a36f0e7"
+      ],
+      "id": "f6355762-4fd3-48f0-9d8f-04893d1fa1b6",
+      "created_at": "2026-09-04T18:21:14.069478+00:00"
+    },
+    {
+      "name": "Chai Tea Latte",
+      "category": "hot",
+      "price_tall": 205.0,
+      "price_grande": 215.0,
+      "price_venti": 225.0,
+      "price": null,
+      "allowed_extra_ids": [],
+      "id": "721c56aa-e08b-43d0-a519-f7d0099adc6f",
+      "created_at": "2026-09-04T18:22:01.268744+00:00"
+    },
+    {
+      "name": "Salep",
+      "category": "hot",
+      "price_tall": 205.0,
+      "price_grande": 215.0,
+      "price_venti": 225.0,
+      "price": null,
+      "allowed_extra_ids": [],
+      "id": "3a6b6010-252d-4f4f-8c55-0b640a9f0a9b",
+      "created_at": "2026-09-04T18:23:40.077448+00:00"
+    },
+    {
+      "name": "Sıcak Çikolata",
+      "category": "hot",
+      "price_tall": 205.0,
+      "price_grande": 215.0,
+      "price_venti": 225.0,
+      "price": null,
+      "allowed_extra_ids": [],
+      "id": "11a10c25-011b-4456-881a-09d1d562f906",
+      "created_at": "2026-09-04T18:24:00.584534+00:00"
+    },
+    {
+      "name": "Flat White",
+      "category": "hot",
+      "price_tall": 170.0,
+      "price_grande": 0.0,
+      "price_venti": 0.0,
+      "price": null,
+      "available_sizes": [
+        "tall"
+      ],
+      "allowed_extra_ids": [
+        "a87f96c0-8f77-4f6b-808a-7007ed5a66f9"
+      ],
+      "id": "fead5390-065b-49ce-a84f-cf338934bcfd",
+      "created_at": "2026-09-04T18:38:29.290044+00:00"
+    },
+    {
+      "name": "Cortado",
+      "category": "hot",
+      "price_tall": 170.0,
+      "price_grande": 0.0,
+      "price_venti": 0.0,
+      "price": null,
+      "available_sizes": [
+        "tall"
+      ],
+      "allowed_extra_ids": [],
+      "id": "2bd5930f-e373-4d85-8ea7-09134e6f9cbb",
+      "created_at": "2026-09-04T18:38:29.352576+00:00"
+    },
+    {
+      "name": "Çay",
+      "category": "hot",
+      "price_tall": 50.0,
+      "price_grande": 60.0,
+      "price_venti": 75.0,
+      "price": null,
+      "available_sizes": [
+        "tall",
+        "grande",
+        "venti"
+      ],
+      "allowed_extra_ids": [],
+      "id": "f08c283e-55b5-4d0f-a460-dea3c98ef8ba",
+      "created_at": "2026-09-04T18:48:30.614326+00:00"
+    },
+    {
+      "name": "Türk Kahvesi",
+      "category": "hot",
+      "price_tall": 125.0,
+      "price_grande": 145.0,
+      "price_venti": 0.0,
+      "price": null,
+      "available_sizes": [
+        "tall",
+        "grande"
+      ],
+      "allowed_extra_ids": [
+        "393c1771-8f98-48b2-ab07-d6b89ba52a66",
+        "c8a8161e-5703-46b6-90d2-0f28032c0b18",
+        "ca96d69a-6c5e-4699-b78e-198815cde490",
+        "095df2d8-f988-404d-b8a6-c0ccb68e5fab"
+      ],
+      "id": "1091f45d-1f85-4442-8b76-40db101828d9",
+      "created_at": "2026-09-04T18:49:07.852455+00:00"
+    },
+    {
+      "name": "Bitki Çayı",
+      "category": "hot",
+      "price_tall": 0.0,
+      "price_grande": 165.0,
+      "price_venti": 0.0,
+      "price": null,
+      "available_sizes": [
+        "grande"
+      ],
+      "allowed_extra_ids": [
+        "41fc04b8-8155-4871-b6d6-f9a0aa402792",
+        "205257e3-cc7f-4870-802b-2b74ec03bd0e",
+        "92ce1970-906d-45ab-a6d0-82d66bd1c929",
+        "8b525757-c4e1-462f-9191-b1bf24b3206f",
+        "7785bdcd-44ea-4b6b-b4ae-30b85050ec50",
+        "a706a19d-3a39-41b8-b38e-64ec83b8d47b",
+        "f493cd1e-84ca-4145-8f53-fdcf8f94a0e7"
+      ],
+      "id": "5228dcb3-cd05-448d-be50-0c9747c0de10",
+      "created_at": "2026-09-04T18:54:42.604566+00:00"
+    },
+    {
+      "name": "Iced White Mocha",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "77668579-2afa-49a6-a4ee-5405c24badd9",
+      "created_at": "2026-09-04T19:31:04.496958+00:00"
+    },
+    {
+      "name": "Iced Macchiato",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 185.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [
+        "d47ca388-120d-4914-a15f-a0ed7f55e0b2",
+        "ecd76667-3b3e-4bdd-adb0-e4733144eaf4",
+        "29079d59-f35a-47cb-af87-65cf7a36f0e7",
+        "6244174a-970a-4617-bc3b-15834be68fe3",
+        "7f685532-ce9e-4d8c-9d28-487bc6f1278d"
+      ],
+      "id": "c5a7c570-f159-483a-9426-31475e5f705a",
+      "created_at": "2026-09-04T19:31:35.457377+00:00"
+    },
+    {
+      "name": "Frappe",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [
+        "8723f1f5-dbda-4560-a023-4e6dd34f0669",
+        "befe8649-fdd7-44ad-afe1-527a83506879",
+        "ad1f281e-ecec-4692-8f58-899de09f9ea1",
+        "58d14972-20a4-4776-96fc-f5d85b102281",
+        "ebfc6983-e984-4ef7-a5a8-9e998f7a3bac",
+        "20aa7566-a92c-4c86-8cea-a9455ada3106",
+        "1ab87250-6944-480f-99fe-be291a677fe9"
+      ],
+      "id": "c8d14322-5873-41f4-9f83-2e55065babb5",
+      "created_at": "2026-09-04T19:32:22.730415+00:00"
+    },
+    {
+      "name": "Frozen",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [
+        "fa440ec3-9426-4a42-b059-d8995e9b0b40",
+        "0e495132-09a3-47bc-b96a-07c68b920cb9",
+        "b70c847d-ba42-4027-8691-9839a74021fd",
+        "95dcfd86-a331-43d1-8560-659863432850",
+        "b40d1739-6636-426d-b519-830ceb3db6fd",
+        "2592ee19-78e1-4aab-be7c-a4d9b7ecf3cb"
+      ],
+      "id": "5ab1ec41-8ecd-46d0-8374-d08c5e66a640",
+      "created_at": "2026-09-04T19:33:13.129413+00:00"
+    },
+    {
+      "name": "Iced Pistacdio Latte",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "1b2f368d-a6ee-4945-8195-e32c7d8d4137",
+      "created_at": "2026-09-04T19:34:59.719511+00:00"
+    },
+    {
+      "name": "Berry Hibiskus",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "fb0a6e75-c82f-4ebb-8255-ec96b7c6250d",
+      "created_at": "2026-09-04T19:35:38.607232+00:00"
+    },
+    {
+      "name": "Cool Lime",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "6c86c8da-d413-48af-aa21-e242f84d3734",
+      "created_at": "2026-09-04T19:35:50.159761+00:00"
+    },
+    {
+      "name": "Rainbowcoctail",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 265.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "a48352ba-386e-45ed-b43f-98949c8a8dc6",
+      "created_at": "2026-09-04T19:36:38.384677+00:00"
+    },
+    {
+      "name": "Portakal Suyu",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 235.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "135a49f5-73ec-48ad-bbbe-9dcfdb575fe7",
+      "created_at": "2026-09-04T19:36:56.249671+00:00"
+    },
+    {
+      "name": "Limon Soda",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 175.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [
+        "e8b330e5-07d1-48e3-bb9d-2eb668423988"
+      ],
+      "id": "13973abc-fb2a-4a19-bd11-7f7103affb80",
+      "created_at": "2026-09-04T19:37:18.585587+00:00"
+    },
+    {
+      "name": "Kutu İçecek",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 110.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [
+        "a0da3b8a-5dad-4b07-b2c8-6212ac96dec5",
+        "93e57b5a-37c7-4bfc-abb5-c11425d12371",
+        "609a2321-51b6-4d59-bfd2-d53c6e64051a",
+        "448811b5-09c8-4b6b-a14d-5ad0976c9f3d",
+        "211bb074-7ad1-4be7-a927-b2da147f9cf0",
+        "e23048d2-15a3-404d-b5f5-50537a7d0eb2",
+        "96ebae65-1414-4ec6-94a9-792d9eca2e81",
+        "6e2b3d0e-76ef-4f5d-b341-0c54c8a2cef7",
+        "57fc5bb6-7e0e-42b6-bba2-bd365a7490b3",
+        "a0013291-ea67-4781-8c02-4e168ed8428c"
+      ],
+      "id": "fd0e954e-f9da-41a1-b199-27ef6a7c0935",
+      "created_at": "2026-09-04T19:38:32.431686+00:00"
+    },
+    {
+      "name": "Maden Suyu",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 50.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "108e29a9-bfca-4ccb-b513-81c0aa76573b",
+      "created_at": "2026-09-04T19:39:12.774873+00:00"
+    },
+    {
+      "name": "Cookie",
+      "category": "other",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 110.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [],
+      "id": "50ad747e-2040-49e8-a899-7d5790f66d2c",
+      "created_at": "2026-09-04T19:40:25.163750+00:00"
+    },
+    {
+      "name": "Su",
+      "category": "cold",
+      "price_tall": null,
+      "price_grande": null,
+      "price_venti": null,
+      "price": 40.0,
+      "available_sizes": null,
+      "allowed_extra_ids": [
+        "2a77f2f3-6c56-4ff6-ae8c-d12a9a21f705",
+        "013bd5b9-0f74-4c8a-9a41-eb40497de542"
+      ],
+      "id": "83e6116c-9e5a-4de1-aadc-4c34cdc5356f",
+      "created_at": "2026-09-04T20:24:06.100041+00:00"
+    }
+  ],
+  "tables": [
+    {
+      "id": "8fccf8f2-bd23-4181-9469-c94f4dcc0ac0",
+      "name": "Masa 1",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.922442+00:00"
+    },
+    {
+      "id": "e559654d-6fe7-4d1a-ba71-c72f60e7e3c0",
+      "name": "Masa 2",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.947494+00:00"
+    },
+    {
+      "id": "dd1c5f37-0b91-414c-8730-c5b9af28f5ba",
+      "name": "Masa 3",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.947870+00:00"
+    },
+    {
+      "id": "10195094-a0f1-447b-a5c6-cd9dac3118b9",
+      "name": "Masa 4",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.948114+00:00"
+    },
+    {
+      "id": "87d201b1-a952-432a-90dd-b9c9bdf0193b",
+      "name": "Masa 5",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.948449+00:00"
+    },
+    {
+      "id": "8f7e1271-3fcc-4c59-8603-47ecb631cfc9",
+      "name": "Masa 6",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.948676+00:00"
+    },
+    {
+      "id": "f877825a-2ad5-4c01-80eb-01d1043df580",
+      "name": "Masa 7",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.948872+00:00"
+    },
+    {
+      "id": "aac4a6dd-ec85-468d-9d72-81d402fb660e",
+      "name": "Masa 8",
+      "note": "",
+      "created_at": "2026-08-30T14:53:33.949068+00:00"
+    },
+    {
+      "id": "15dc8ba9-05e7-4b2c-86c5-c9c90fe37ae4",
+      "name": "Masa 9",
+      "note": "",
+      "created_at": "2026-09-04T19:05:28.028557+00:00"
+    },
+    {
+      "id": "b92c365c-91b3-43f5-8d2a-e6168a71606a",
+      "name": "Bahçe 1",
+      "note": "",
+      "created_at": "2026-09-04T19:05:40.354257+00:00"
+    },
+    {
+      "id": "dbf9de3f-b03a-4b5a-bb58-45f7bcae1c28",
+      "name": "Bahçe 2",
+      "note": "",
+      "created_at": "2026-09-04T19:05:47.614525+00:00"
+    },
+    {
+      "id": "73f0717e-ee48-4867-a2dd-e5c9c4359809",
+      "name": "Bahçe 3",
+      "note": "",
+      "created_at": "2026-09-04T19:05:52.010024+00:00"
+    },
+    {
+      "id": "4e022ea2-7697-40cb-b6c3-f01b34a4fcd4",
+      "name": "Bahçe 4",
+      "note": "",
+      "created_at": "2026-09-04T19:05:56.951333+00:00"
+    },
+    {
+      "id": "a1efb52b-df2d-4e86-8688-6dfde6b748ee",
+      "name": "Bahçe 5",
+      "note": "",
+      "created_at": "2026-09-04T19:06:01.272418+00:00"
+    },
+    {
+      "id": "918158e2-7c6e-441f-b630-4cf8000d3b6f",
+      "name": "Bahçe 6",
+      "note": "",
+      "created_at": "2026-09-04T19:06:07.689337+00:00"
+    },
+    {
+      "id": "a33ea23b-b519-40a5-a4cd-c700b2879399",
+      "name": "Bahçe 7",
+      "note": "",
+      "created_at": "2026-09-04T19:06:18.263542+00:00"
+    },
+    {
+      "id": "e28866f3-baa5-468e-b9d9-1d955ce26f62",
+      "name": "Bahçe 8",
+      "note": "",
+      "created_at": "2026-09-04T19:06:24.235074+00:00"
+    },
+    {
+      "id": "0c325495-df67-4fa8-a03d-1c2824d15fbc",
+      "name": "Bahçe 9",
+      "note": "",
+      "created_at": "2026-09-04T19:06:28.282151+00:00"
+    },
+    {
+      "id": "efbeb164-e0d3-427c-8d9e-59c6d4176d66",
+      "name": "Bahçe 10",
+      "note": "",
+      "created_at": "2026-09-04T19:06:32.530389+00:00"
+    },
+    {
+      "id": "6c2b855c-fe9f-4707-9a1d-718815ed0231",
+      "name": "Bahçe 11",
+      "note": "",
+      "created_at": "2026-09-04T19:06:39.250520+00:00"
+    },
+    {
+      "id": "66a45c8d-dc0c-485f-8a23-a5b1bcda1379",
+      "name": "Bahçe 12",
+      "note": "",
+      "created_at": "2026-09-04T19:06:44.780144+00:00"
+    }
+  ],
+  "extras": [
+    {
+      "name": "Ekstra Süt",
+      "price": 40.0,
+      "id": "3eb195f4-565b-4eab-952f-5f0e30ad4820",
+      "created_at": "2026-08-30T14:53:33.949601+00:00"
+    },
+    {
+      "name": "Ekstra Shot",
+      "price": 40.0,
+      "id": "c852093d-38ee-4f85-b44d-5ca9da96d995",
+      "created_at": "2026-08-30T14:53:33.971128+00:00"
+    },
+    {
+      "name": "Vanilya Şurubu",
+      "price": 40.0,
+      "id": "ecd76667-3b3e-4bdd-adb0-e4733144eaf4",
+      "created_at": "2026-08-30T14:53:33.971498+00:00"
+    },
+    {
+      "name": "Beyaz Çikolata",
+      "price": 40.0,
+      "id": "29079d59-f35a-47cb-af87-65cf7a36f0e7",
+      "created_at": "2026-08-30T14:53:33.971732+00:00"
+    },
+    {
+      "name": "Karamel Şurubu",
+      "price": 40.0,
+      "id": "d47ca388-120d-4914-a15f-a0ed7f55e0b2",
+      "created_at": "2026-08-30T14:53:33.972070+00:00"
+    },
+    {
+      "name": "Fındık Şurubu",
+      "price": 40.0,
+      "id": "6244174a-970a-4617-bc3b-15834be68fe3",
+      "created_at": "2026-08-30T14:53:33.972284+00:00"
+    },
+    {
+      "name": "Toffee Şurubu",
+      "price": 40.0,
+      "id": "7f685532-ce9e-4d8c-9d28-487bc6f1278d",
+      "created_at": "2026-08-30T14:53:33.972482+00:00"
+    },
+    {
+      "name": "Bitter Çikolata",
+      "price": 40.0,
+      "id": "8d7e4a7c-6a3e-4e9d-a5e1-ca8ad8a32e76",
+      "created_at": "2026-08-30T14:53:33.972666+00:00"
+    },
+    {
+      "name": "Sekerli",
+      "price": 0.0,
+      "id": "393c1771-8f98-48b2-ab07-d6b89ba52a66",
+      "created_at": "2026-09-04T18:49:22.591059+00:00"
+    },
+    {
+      "name": "Az Sekerli",
+      "price": 0.0,
+      "id": "c8a8161e-5703-46b6-90d2-0f28032c0b18",
+      "created_at": "2026-09-04T18:49:32.386508+00:00"
+    },
+    {
+      "name": "Orta",
+      "price": 0.0,
+      "id": "ca96d69a-6c5e-4699-b78e-198815cde490",
+      "created_at": "2026-09-04T18:49:39.672297+00:00"
+    },
+    {
+      "name": "Pet Sise",
+      "price": 0.0,
+      "id": "2a77f2f3-6c56-4ff6-ae8c-d12a9a21f705",
+      "created_at": "2026-09-04T18:50:34.569561+00:00"
+    },
+    {
+      "name": "Cam Sise",
+      "price": 10.0,
+      "id": "013bd5b9-0f74-4c8a-9a41-eb40497de542",
+      "created_at": "2026-09-04T18:51:00.245721+00:00"
+    },
+    {
+      "name": "Sade",
+      "price": 0.0,
+      "id": "095df2d8-f988-404d-b8a6-c0ccb68e5fab",
+      "created_at": "2026-09-04T18:57:51.592019+00:00"
+    },
+    {
+      "name": "Papatya",
+      "price": 0.0,
+      "id": "41fc04b8-8155-4871-b6d6-f9a0aa402792",
+      "created_at": "2026-09-04T18:59:25.913029+00:00"
+    },
+    {
+      "name": "Ihlamur",
+      "price": 0.0,
+      "id": "205257e3-cc7f-4870-802b-2b74ec03bd0e",
+      "created_at": "2026-09-04T18:59:32.658716+00:00"
+    },
+    {
+      "name": "Kıs Çayı",
+      "price": 0.0,
+      "id": "92ce1970-906d-45ab-a6d0-82d66bd1c929",
+      "created_at": "2026-09-04T18:59:38.924443+00:00"
+    },
+    {
+      "name": "Nane Limon",
+      "price": 0.0,
+      "id": "8b525757-c4e1-462f-9191-b1bf24b3206f",
+      "created_at": "2026-09-04T18:59:52.050616+00:00"
+    },
+    {
+      "name": "Elma Çayı",
+      "price": 0.0,
+      "id": "7785bdcd-44ea-4b6b-b4ae-30b85050ec50",
+      "created_at": "2026-09-04T19:00:00.307537+00:00"
+    },
+    {
+      "name": "Detox",
+      "price": 0.0,
+      "id": "a706a19d-3a39-41b8-b38e-64ec83b8d47b",
+      "created_at": "2026-09-04T19:01:14.176830+00:00"
+    },
+    {
+      "name": "Yesil Çay",
+      "price": 0.0,
+      "id": "f493cd1e-84ca-4145-8f53-fdcf8f94a0e7",
+      "created_at": "2026-09-04T19:01:51.480384+00:00"
+    },
+    {
+      "name": "Çilek",
+      "price": 0.0,
+      "id": "fa440ec3-9426-4a42-b059-d8995e9b0b40",
+      "created_at": "2026-09-04T19:02:24.408954+00:00"
+    },
+    {
+      "name": "Orman Meyvesi",
+      "price": 0.0,
+      "id": "0e495132-09a3-47bc-b96a-07c68b920cb9",
+      "created_at": "2026-09-04T19:02:34.352449+00:00"
+    },
+    {
+      "name": "Kavun",
+      "price": 0.0,
+      "id": "b70c847d-ba42-4027-8691-9839a74021fd",
+      "created_at": "2026-09-04T19:02:40.263037+00:00"
+    },
+    {
+      "name": "Mango",
+      "price": 0.0,
+      "id": "95dcfd86-a331-43d1-8560-659863432850",
+      "created_at": "2026-09-04T19:02:45.607324+00:00"
+    },
+    {
+      "name": "Karpuz",
+      "price": 0.0,
+      "id": "b40d1739-6636-426d-b519-830ceb3db6fd",
+      "created_at": "2026-09-04T19:02:51.678107+00:00"
+    },
+    {
+      "name": "Hindistan Cevizi",
+      "price": 0.0,
+      "id": "2592ee19-78e1-4aab-be7c-a4d9b7ecf3cb",
+      "created_at": "2026-09-04T19:03:06.211156+00:00"
+    },
+    {
+      "name": "Antep Fıstığı",
+      "price": 0.0,
+      "id": "733a1006-64af-42ca-9e48-b6307909b0ef",
+      "created_at": "2026-09-04T19:03:16.519601+00:00"
+    },
+    {
+      "name": "Mango",
+      "price": 0.0,
+      "id": "8723f1f5-dbda-4560-a023-4e6dd34f0669",
+      "created_at": "2026-09-04T19:09:13.810686+00:00"
+    },
+    {
+      "name": "Muz",
+      "price": 0.0,
+      "id": "befe8649-fdd7-44ad-afe1-527a83506879",
+      "created_at": "2026-09-04T19:09:20.078082+00:00"
+    },
+    {
+      "name": "Çilek",
+      "price": 0.0,
+      "id": "ad1f281e-ecec-4692-8f58-899de09f9ea1",
+      "created_at": "2026-09-04T19:09:26.979194+00:00"
+    },
+    {
+      "name": "Çikolata",
+      "price": 0.0,
+      "id": "58d14972-20a4-4776-96fc-f5d85b102281",
+      "created_at": "2026-09-04T19:09:33.729993+00:00"
+    },
+    {
+      "name": "Oreo",
+      "price": 0.0,
+      "id": "ebfc6983-e984-4ef7-a5a8-9e998f7a3bac",
+      "created_at": "2026-09-04T19:09:42.396827+00:00"
+    },
+    {
+      "name": "Orman Meyvesi",
+      "price": 0.0,
+      "id": "20aa7566-a92c-4c86-8cea-a9455ada3106",
+      "created_at": "2026-09-04T19:09:52.139294+00:00"
+    },
+    {
+      "name": "Karamel",
+      "price": 0.0,
+      "id": "1ab87250-6944-480f-99fe-be291a677fe9",
+      "created_at": "2026-09-04T19:10:12.134894+00:00"
+    },
+    {
+      "name": "Bubble Gum",
+      "price": 50.0,
+      "id": "b2c3df68-0cbd-4a24-8c32-b0c6d3483408",
+      "created_at": "2026-09-04T19:10:53.459902+00:00"
+    },
+    {
+      "name": "Limon",
+      "price": 50.0,
+      "id": "13299518-1d82-44f8-8f27-f73f14a2bdde",
+      "created_at": "2026-09-04T19:11:10.968437+00:00"
+    },
+    {
+      "name": "Çikolata",
+      "price": 50.0,
+      "id": "c46329e3-4d2e-46ff-8584-38d01bdf5aa3",
+      "created_at": "2026-09-04T19:11:20.292565+00:00"
+    },
+    {
+      "name": "Belçika Çikolatası",
+      "price": 50.0,
+      "id": "f921a5b3-4031-416f-92a0-8b394b26b22d",
+      "created_at": "2026-09-04T19:12:03.354871+00:00"
+    },
+    {
+      "name": "Cookie Kurabiyeli",
+      "price": 50.0,
+      "id": "6305bb9c-adaf-4ca5-b045-1c4aae044d43",
+      "created_at": "2026-09-04T19:12:49.721925+00:00"
+    },
+    {
+      "name": "Sade",
+      "price": 50.0,
+      "id": "65448b50-f6b9-416f-86d4-14ba5396836e",
+      "created_at": "2026-09-04T19:13:00.933824+00:00"
+    },
+    {
+      "name": "Meyve Şöleni",
+      "price": 50.0,
+      "id": "d4231d66-d021-4061-aa60-6f290869af44",
+      "created_at": "2026-09-04T19:13:15.885463+00:00"
+    },
+    {
+      "name": "Mango",
+      "price": 50.0,
+      "id": "64550f07-1372-4883-af0f-7d57cef66baa",
+      "created_at": "2026-09-04T19:13:24.031072+00:00"
+    },
+    {
+      "name": "Bal Badem",
+      "price": 50.0,
+      "id": "c42da48e-5818-4895-ad53-e0f2ac0c15d6",
+      "created_at": "2026-09-04T19:13:41.464429+00:00"
+    },
+    {
+      "name": "Blue Sky",
+      "price": 50.0,
+      "id": "f818caf0-a1fc-4b73-a87e-21343d780a68",
+      "created_at": "2026-09-04T19:13:48.963771+00:00"
+    },
+    {
+      "name": "Çilek",
+      "price": 50.0,
+      "id": "43320185-d1b8-4dd7-b3ea-e97c976f1b63",
+      "created_at": "2026-09-04T19:14:00.445026+00:00"
+    },
+    {
+      "name": "Çilek Matcha",
+      "price": 50.0,
+      "id": "133e99e6-c072-4f60-bab6-11d1276fc2e3",
+      "created_at": "2026-09-04T19:14:11.310908+00:00"
+    },
+    {
+      "name": "Antep Fıstıklı",
+      "price": 50.0,
+      "id": "d51efa1f-7136-4af2-aa65-4032497da15e",
+      "created_at": "2026-09-04T19:14:22.105067+00:00"
+    },
+    {
+      "name": "Kavun",
+      "price": 50.0,
+      "id": "a0647217-92ed-439e-96f6-6d6f05f68d6d",
+      "created_at": "2026-09-04T19:14:29.081716+00:00"
+    },
+    {
+      "name": "Coca Cola",
+      "price": 0.0,
+      "id": "a0da3b8a-5dad-4b07-b2c8-6212ac96dec5",
+      "created_at": "2026-09-04T19:16:46.032987+00:00"
+    },
+    {
+      "name": "Sprite",
+      "price": 0.0,
+      "id": "93e57b5a-37c7-4bfc-abb5-c11425d12371",
+      "created_at": "2026-09-04T19:16:52.125091+00:00"
+    },
+    {
+      "name": "Fanta",
+      "price": 0.0,
+      "id": "609a2321-51b6-4d59-bfd2-d53c6e64051a",
+      "created_at": "2026-09-04T19:16:57.640259+00:00"
+    },
+    {
+      "name": "Cappy Vişne",
+      "price": 0.0,
+      "id": "448811b5-09c8-4b6b-a14d-5ad0976c9f3d",
+      "created_at": "2026-09-04T19:17:25.445740+00:00"
+    },
+    {
+      "name": "Ice Tea Limon",
+      "price": 0.0,
+      "id": "211bb074-7ad1-4be7-a927-b2da147f9cf0",
+      "created_at": "2026-09-04T19:17:36.642322+00:00"
+    },
+    {
+      "name": "Ice Tea Mango-Ananas",
+      "price": 0.0,
+      "id": "e23048d2-15a3-404d-b5f5-50537a7d0eb2",
+      "created_at": "2026-09-04T19:18:53.390423+00:00"
+    },
+    {
+      "name": "Ice Tea Şeftali",
+      "price": 50.0,
+      "id": "96ebae65-1414-4ec6-94a9-792d9eca2e81",
+      "created_at": "2026-09-04T19:19:14.635079+00:00"
+    },
+    {
+      "name": "Monster",
+      "price": 0.0,
+      "id": "6e2b3d0e-76ef-4f5d-b341-0c54c8a2cef7",
+      "created_at": "2026-09-04T19:19:32.571867+00:00"
+    },
+    {
+      "name": "Schweppes",
+      "price": 0.0,
+      "id": "57fc5bb6-7e0e-42b6-bba2-bd365a7490b3",
+      "created_at": "2026-09-04T19:20:11.776338+00:00"
+    },
+    {
+      "name": "Burn",
+      "price": 0.0,
+      "id": "a0013291-ea67-4781-8c02-4e168ed8428c",
+      "created_at": "2026-09-04T19:20:19.115649+00:00"
+    },
+    {
+      "name": "Bal Kabağı",
+      "price": 40.0,
+      "id": "e16076a7-4c33-45a8-a369-8ba9ea9b243a",
+      "created_at": "2026-09-04T19:28:30.898435+00:00"
+    },
+    {
+      "name": "Tuz",
+      "price": 0.0,
+      "id": "e8b330e5-07d1-48e3-bb9d-2eb668423988",
+      "created_at": "2026-09-04T19:37:27.433621+00:00"
+    },
+    {
+      "name": "Çilek",
+      "price": 40.0,
+      "id": "a87f96c0-8f77-4f6b-808a-7007ed5a66f9",
+      "created_at": "2026-09-04T20:20:15.614234+00:00"
+    }
+  ]
+}
