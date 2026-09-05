@@ -12,6 +12,8 @@ import ProductsPage from "@/pages/ProductsPage";
 import ManageTablesPage from "@/pages/ManageTablesPage";
 import ReportsPage from "@/pages/ReportsPage";
 import QrOrderPage from "@/pages/QrOrderPage";
+import DisplaySettingsPage from "@/pages/DisplaySettingsPage";
+import DisplayPage from "@/pages/DisplayPage";
 
 function Protected({ children }) {
   const { isAuthed, ready } = useAuth();
@@ -30,6 +32,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/qr/:tableId" element={<QrOrderPage />} />
+            <Route path="/ekran/:screenId" element={<DisplayPage />} />
             <Route
               path="/"
               element={
@@ -43,6 +46,7 @@ function App() {
               <Route path="urunler" element={<ProductsPage />} />
               <Route path="masa-yonetim" element={<ManageTablesPage />} />
               <Route path="raporlar" element={<ReportsPage />} />
+              <Route path="ekran-yonetim" element={<DisplaySettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

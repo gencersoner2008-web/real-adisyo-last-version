@@ -28,6 +28,7 @@ APP_PASSWORD = os.environ.get("APP_PASSWORD", "1234")
 SESSION_TOKEN = "real-coffee-session-token"  # simple, single-user
 Category = Literal["hot", "cold", "other"]
 HotSize = Literal["tall", "grande", "venti"]
+DisplayRotation = Literal[0, 90, 180, 270]
 ALL_HOT_SIZES = ["tall", "grande", "venti"]
 
 
@@ -77,6 +78,18 @@ class Table(BaseModel):
 
 class TableNoteUpdate(BaseModel):
     note: str = ""
+
+
+class DisplayScreenConfig(BaseModel):
+    product_ids: List[str] = Field(default_factory=list)
+    media_urls: List[str] = Field(default_factory=list)
+    rotation_seconds: int = Field(default=12, ge=5, le=60)
+    rotation_degrees: DisplayRotation = 0
+
+
+class DisplayConfigRequest(BaseModel):
+    screen1: DisplayScreenConfig = Field(default_factory=DisplayScreenConfig)
+    screen2: DisplayScreenConfig = Field(default_factory=DisplayScreenConfig)
 
 
 class OrderItem(BaseModel):
@@ -639,6 +652,57 @@ async def stream_tables(request: Request, token: str = ""):
     return await _sse_stream(_channel_tables(), initial, request)
 
 
+@api_router.get("/displays/config")
+async def get_display_config(_: bool = Depends(require_auth)):
+    doc = await db.settings.find_one({"_id": "display_config"}, {"_id": 0}) or {}
+    return {
+        "screen1": doc.get("screen1", DisplayScreenConfig().model_dump()),
+        "screen2": doc.get("screen2", DisplayScreenConfig().model_dump()),
+    }
+
+
+@api_router.put("/displays/config")
+async def update_display_config(req: DisplayConfigRequest, _: bool = Depends(require_auth)):
+    all_ids = set(req.screen1.product_ids + req.screen2.product_ids)
+    existing = await db.products.find({"id": {"$in": list(all_ids)}}, {"id": 1}).to_list(1000)
+    valid_ids = {p["id"] for p in existing}
+
+    def clean(screen: DisplayScreenConfig):
+        return {
+            "product_ids": [pid for pid in screen.product_ids if pid in valid_ids],
+            "media_urls": [url.strip() for url in screen.media_urls if url and url.strip()][:30],
+            "rotation_seconds": screen.rotation_seconds,
+            "rotation_degrees": screen.rotation_degrees,
+        }
+
+    payload = {"_id": "display_config", "screen1": clean(req.screen1), "screen2": clean(req.screen2)}
+    await db.settings.replace_one({"_id": "display_config"}, payload, upsert=True)
+    return {"screen1": payload["screen1"], "screen2": payload["screen2"]}
+
+
+async def _public_display_payload(screen_id: str):
+    if screen_id not in ("screen-1", "screen-2"):
+        raise HTTPException(404, "Ekran bulunamadı")
+    key = "screen1" if screen_id == "screen-1" else "screen2"
+    doc = await db.settings.find_one({"_id": "display_config"}, {"_id": 0}) or {}
+    screen = doc.get(key, DisplayScreenConfig().model_dump())
+    product_ids = screen.get("product_ids", [])
+    products = await db.products.find({"id": {"$in": product_ids}}, {"_id": 0}).to_list(1000)
+    by_id = {p["id"]: p for p in products}
+    return {
+        "screen_id": screen_id,
+        "rotation_seconds": screen.get("rotation_seconds", 12),
+        "rotation_degrees": screen.get("rotation_degrees", 0),
+        "media_urls": screen.get("media_urls", []),
+        "products": [by_id[pid] for pid in product_ids if pid in by_id],
+    }
+
+
+@api_router.get("/public/displays/{screen_id}")
+async def public_display(screen_id: str):
+    return await _public_display_payload(screen_id)
+
+
 # --------- QR Public Endpoints (customer-facing, no auth) ---------
 @api_router.get("/public/menu")
 async def public_menu():
@@ -1045,7 +1109,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(level
 logger = logging.getLogger(__name__)
 
 
-PREVIEW_CATALOG_VERSION = "preview-catalog-2026-08-30-v1"
+PREVIEW_CATALOG_VERSION = "preview-catalog-2026-08-30-v2-product-replace"
 
 
 async def sync_preview_catalog():
@@ -1057,6 +1121,14 @@ async def sync_preview_catalog():
     if marker.get("catalog_sync_version") == PREVIEW_CATALOG_VERSION:
         return
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    product_documents = catalog.get("products", [])
+    product_ids = [document.get("id") for document in product_documents if document.get("id")]
+    if not product_ids:
+        raise RuntimeError("Preview catalog has no products; refusing destructive product sync")
+
+    # Products are intentionally replaced to match the current preview exactly.
+    # Tables, extras, and orders are preserved; orders contain their own snapshots.
+    delete_result = await db.products.delete_many({"id": {"$nin": product_ids}})
     for collection_name in ("products", "tables", "extras"):
         for document in catalog.get(collection_name, []):
             await db[collection_name].replace_one({"id": document["id"]}, document, upsert=True)
@@ -1066,16 +1138,32 @@ async def sync_preview_catalog():
         upsert=True,
     )
     logger.info(
-        "Preview catalog synced: %s products, %s tables, %s extras",
-        len(catalog.get("products", [])),
+        "Preview catalog synced: %s products (%s old products removed), %s tables, %s extras",
+        len(product_documents),
+        delete_result.deleted_count,
         len(catalog.get("tables", [])),
         len(catalog.get("extras", [])),
     )
 
 
+async def ensure_display_defaults():
+    if await db.settings.find_one({"_id": "display_config"}, {"_id": 1}):
+        return
+    catalog_path = ROOT_DIR / "preview_catalog.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path.exists() else {"products": []}
+    products = catalog.get("products", [])
+    hot_ids = [p["id"] for p in products if p.get("category") == "hot"]
+    non_hot_ids = [p["id"] for p in products if p.get("category") in ("cold", "other")]
+    default_screen = {"product_ids": hot_ids[:12], "media_urls": ["/real-coffee-menu.jpg", "/real-coffee-cup.png", "/real-coffee-loop.gif"], "rotation_seconds": 12, "rotation_degrees": 0}
+    second_screen = {"product_ids": non_hot_ids[:12], "media_urls": ["/real-coffee-menu.jpg", "/real-coffee-cup.png", "/real-coffee-loop.gif"], "rotation_seconds": 12, "rotation_degrees": 0}
+    await db.settings.insert_one({"_id": "display_config", "screen1": default_screen, "screen2": second_screen})
+    logger.info("Default TV display configuration created for screen1 and screen2")
+
+
 @app.on_event("startup")
 async def startup_catalog_sync():
     await sync_preview_catalog()
+    await ensure_display_defaults()
 
 
 @app.on_event("shutdown")

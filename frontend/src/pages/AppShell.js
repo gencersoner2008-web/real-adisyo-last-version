@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { Coffee, LayoutGrid, Package, Grid3x3, BarChart3, LogOut, Bell, BellOff } from "lucide-react";
+import { Coffee, LayoutGrid, Package, Grid3x3, BarChart3, MonitorPlay, LogOut, Bell, BellOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isMuted, setMuted, playChime } from "@/lib/chime";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ const navItems = [
   { to: "/urunler", label: "Ürünler", icon: Package, testid: "nav-products" },
   { to: "/masa-yonetim", label: "Masa Yönetimi", icon: Grid3x3, testid: "nav-manage-tables" },
   { to: "/raporlar", label: "Raporlar", icon: BarChart3, testid: "nav-reports" },
+  { to: "/ekran-yonetim", label: "Ekranlar", icon: MonitorPlay, testid: "nav-displays" },
 ];
 
 export default function AppShell() {
