@@ -262,5 +262,17 @@
 ##     message: "User requested the published product catalog replace old production products rather than append to the old product JSON; old products should not remain."
 ##   - agent: "main"
 ##     message: "Bumped catalog sync to v2-product-replace: products missing from current preview catalog are deleted once, preview products are replace/upserted by UUID, tables/extras/orders are preserved. Local database now has 36 products, 21 tables, 62 extras, 49 orders and v2 marker."
+##   - agent: "user"
+##     message: "User requested all TV price-screen backgrounds be removed and replaced with pure black." 
+##   - agent: "main"
+##     message: "Removed the chalkboard background image from full-screen price slides; price screens now use a pure black background while ad slides remain full-screen media."
+##   - agent: "user"
+##     message: "User reports TVs are 39x70 cm and requests larger price/text without any scrollbar; TVs enter sleep after about 3 minutes and should stay awake."
+##   - agent: "main"
+##     message: "Increased TV price/table typography with responsive clamp sizes, removed price-slide scrolling via overflow-hidden, and added Screen Wake Lock with visibility-change reacquisition for supported Edge/TV browsers."
+##   - agent: "user"
+##     message: "User reports the enlarged TV text is too large on PC and prices overlap."
+##   - agent: "main"
+##     message: "Reduced desktop/table typography clamp maxima and viewport ratios, reduced row padding, and kept the no-scrollbar behavior."
 
 #====================================================================================================

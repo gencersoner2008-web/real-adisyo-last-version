@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { api, formatTL } from "@/lib/api";
@@ -10,6 +10,30 @@ export default function DisplayPage() {
   const [data, setData] = useState(null);
   const [slideIndex, setSlideIndex] = useState(0);
   const [error, setError] = useState("");
+  const wakeLockRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    const requestWakeLock = async () => {
+      if (!active || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+      try {
+        wakeLockRef.current = await navigator.wakeLock.request("screen");
+      } catch (_) {
+        // Some TV browsers do not support wake lock; the page remains usable.
+      }
+    };
+    requestWakeLock();
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") requestWakeLock();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", handleVisibility);
+      wakeLockRef.current?.release?.().catch(() => {});
+      wakeLockRef.current = null;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -47,13 +71,13 @@ export default function DisplayPage() {
     const isSizeActive = (size) => !Array.isArray(product.available_sizes) || product.available_sizes.includes(size);
     return (
       <tr key={product.id} className="border-b border-white/25">
-        <td className="text-left py-3 pr-4 font-display text-lg lg:text-2xl font-bold uppercase leading-tight">{product.name}</td>
+        <td className="text-left py-3 pr-4 font-display text-[clamp(1.05rem,1.35vw,1.9rem)] font-bold uppercase leading-tight">{product.name}</td>
         {isColdScreen ? (
-          <td className="text-right py-3 font-bold text-lg lg:text-2xl whitespace-nowrap">{formatTL(product.price)}</td>
+          <td className="text-right py-3 font-bold text-[clamp(1rem,1.25vw,1.7rem)] whitespace-nowrap">{formatTL(product.price)}</td>
         ) : isHot ? (
-          ["tall", "grande", "venti"].map((size) => <td key={size} className="text-right py-3 font-bold text-base lg:text-xl whitespace-nowrap">{isSizeActive(size) ? formatTL(product[`price_${size}`]) : "—"}</td>)
+          ["tall", "grande", "venti"].map((size) => <td key={size} className="text-right py-3 font-bold text-[clamp(0.95rem,1.15vw,1.55rem)] whitespace-nowrap">{isSizeActive(size) ? formatTL(product[`price_${size}`]) : "—"}</td>)
         ) : (
-          <td colSpan={3} className="text-right py-3 font-bold text-base lg:text-xl whitespace-nowrap">{formatTL(product.price)}</td>
+          <td colSpan={3} className="text-right py-3 font-bold text-[clamp(0.95rem,1.15vw,1.55rem)] whitespace-nowrap">{formatTL(product.price)}</td>
         )}
       </tr>
     );
@@ -80,7 +104,7 @@ export default function DisplayPage() {
             <div className="absolute left-8 bottom-6 rounded-full bg-black/70 px-5 py-2 text-sm font-bold tracking-[0.24em]">REAL COFFEE</div>
           </div>
         ) : (
-          <main className="relative w-full h-full overflow-hidden bg-[#070709] bg-cover bg-center" style={{ backgroundImage: "url('/real-coffee-menu.jpg')" }}>
+          <main className="relative w-full h-full overflow-hidden bg-[#050506]">
             <div className="absolute inset-0 bg-[#050506]/85" />
             <div className="relative z-10 w-full h-full px-10 py-7 lg:px-16 lg:py-10 flex flex-col">
               <header className="text-center shrink-0">
@@ -88,11 +112,11 @@ export default function DisplayPage() {
                 <h1 className="font-display text-5xl lg:text-7xl font-extrabold tracking-[0.18em] mt-1">MENU</h1>
                 <div className="h-1 bg-white/90 max-w-2xl mx-auto mt-4" />
               </header>
-              <div className="flex-1 min-h-0 mt-8 overflow-y-auto pr-2">
-                <div className="flex items-center gap-4 mb-5"><span className="h-0.5 bg-white flex-1" /><h2 className="font-display text-3xl lg:text-5xl font-extrabold uppercase whitespace-nowrap text-center">{isColdScreen ? "ICED COFFEE & OTHER DRINKS" : "HOT COFFEE & SNACK"}</h2><span className="h-0.5 bg-white flex-1" /></div>
+              <div className="flex-1 min-h-0 mt-8 overflow-hidden pr-2">
+                <div className="flex items-center gap-4 mb-5"><span className="h-0.5 bg-white flex-1" /><h2 className="font-display text-[clamp(1.5rem,2.1vw,3rem)] font-extrabold uppercase whitespace-nowrap text-center">{isColdScreen ? "ICED COFFEE & OTHER DRINKS" : "HOT COFFEE & SNACK"}</h2><span className="h-0.5 bg-white flex-1" /></div>
                 <table className="w-full border-collapse table-fixed">
                   <thead>
-                    <tr className="border-b-2 border-white/80 text-[#E7B09B] uppercase tracking-wider text-sm lg:text-lg">
+                    <tr className="border-b-2 border-white/80 text-[#E7B09B] uppercase tracking-wider text-[clamp(0.85rem,1.5vw,1.5rem)]">
                       <th className="text-left py-3 pr-4 w-[52%]">Ürün</th>
                       {isColdScreen ? <th className="text-right py-3 w-[48%]">Fiyat</th> : <><th className="text-right py-3 w-[16%]">Tall</th><th className="text-right py-3 w-[16%]">Grande</th><th className="text-right py-3 w-[16%]">Venti</th></>}
                     </tr>
@@ -100,9 +124,9 @@ export default function DisplayPage() {
                   <tbody>
                     {isColdScreen ? coldProducts.map(renderProductRow) : (
                       <>
-                        <tr><td colSpan={4} className="pt-2 pb-2 text-center font-display text-xl lg:text-3xl font-extrabold tracking-wider">HOT COFFEE</td></tr>
+                        <tr><td colSpan={4} className="pt-3 pb-2 text-center font-display text-[clamp(1.1rem,1.5vw,2.2rem)] font-extrabold tracking-wider">HOT COFFEE</td></tr>
                         {hotProducts.map(renderProductRow)}
-                        <tr><td colSpan={4} className="pt-7 pb-2 text-center font-display text-xl lg:text-3xl font-extrabold tracking-wider">SNACK</td></tr>
+                        <tr><td colSpan={4} className="pt-5 pb-2 text-center font-display text-[clamp(1.1rem,1.5vw,2.2rem)] font-extrabold tracking-wider">SNACK</td></tr>
                         {otherProducts.map(renderProductRow)}
                       </>
                     )}
