@@ -9,6 +9,7 @@ import {
 import { Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import SalesTrendChart from "@/components/SalesTrendChart";
+import CashRegisterCard from "@/components/CashRegisterCard";
 
 const PERIODS = [
   { key: "daily", label: "Günlük" },
@@ -207,6 +208,7 @@ export default function ReportsPage() {
         {summaryCard("Yıllık Toplam", summary?.yearly_total, summary?.yearly_order_count, false)}
       </div>
 
+      <CashRegisterCard />
       <SalesTrendChart />
 
       <Tabs value={period} onValueChange={setPeriod}>

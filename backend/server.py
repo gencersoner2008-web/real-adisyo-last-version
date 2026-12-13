@@ -92,6 +92,14 @@ class DisplayConfigRequest(BaseModel):
     screen2: DisplayScreenConfig = Field(default_factory=DisplayScreenConfig)
 
 
+class CashRegisterOpenRequest(BaseModel):
+    opening_amount: float = Field(ge=0)
+
+
+class CashRegisterCloseRequest(BaseModel):
+    actual_cash: float = Field(ge=0)
+
+
 class OrderItem(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     product_id: str
@@ -292,6 +300,77 @@ async def update_settings(req: SettingsUpdate, _: bool = Depends(require_auth)):
         }})
         await _broadcast_order_change(o["table_id"])
     return settings
+
+
+async def _cash_revenue(start_at: str, end_at: Optional[str] = None):
+    query = {"status": "paid", "paid_at": {"$gte": start_at}}
+    if end_at:
+        query["paid_at"]["$lt"] = end_at
+    revenue = 0.0
+    count = 0
+    async for order in db.orders.find(query, {"_id": 0, "total": 1}):
+        revenue += float(order.get("total", 0))
+        count += 1
+    return round(revenue, 2), count
+
+
+async def _cash_summary(session):
+    if not session:
+        return {"status": "not_open", "opening_amount": 0, "revenue": 0, "expected_cash": 0, "paid_order_count": 0}
+    revenue, count = await _cash_revenue(session["opened_at"], session.get("closed_at"))
+    opening = round(float(session.get("opening_amount", 0)), 2)
+    actual = session.get("actual_cash")
+    expected = round(opening + revenue, 2)
+    return {
+        "status": session.get("status", "open"),
+        "session_id": session["id"],
+        "opened_at": session.get("opened_at"),
+        "closed_at": session.get("closed_at"),
+        "opening_amount": opening,
+        "revenue": revenue,
+        "expected_cash": expected,
+        "paid_order_count": count,
+        "actual_cash": round(float(actual), 2) if actual is not None else None,
+        "difference": round(float(actual) - expected, 2) if actual is not None else None,
+    }
+
+
+@api_router.get("/cash-register/current")
+async def cash_register_current(_: bool = Depends(require_auth)):
+    open_sessions = await db.cash_sessions.find({"status": "open"}, {"_id": 0}).sort("opened_at", -1).to_list(1)
+    if open_sessions:
+        return await _cash_summary(open_sessions[0])
+    closed_sessions = await db.cash_sessions.find({"status": "closed"}, {"_id": 0}).sort("closed_at", -1).to_list(1)
+    return await _cash_summary(closed_sessions[0] if closed_sessions else None)
+
+
+@api_router.post("/cash-register/open")
+async def cash_register_open(req: CashRegisterOpenRequest, _: bool = Depends(require_auth)):
+    open_sessions = await db.cash_sessions.find({"status": "open"}, {"_id": 0}).sort("opened_at", -1).to_list(1)
+    if open_sessions:
+        await db.cash_sessions.update_one({"id": open_sessions[0]["id"]}, {"$set": {"opening_amount": round(req.opening_amount, 2)}})
+        session = await db.cash_sessions.find_one({"id": open_sessions[0]["id"]}, {"_id": 0})
+    else:
+        session = {
+            "id": str(uuid.uuid4()),
+            "status": "open",
+            "opening_amount": round(req.opening_amount, 2),
+            "opened_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.cash_sessions.insert_one(session)
+    return await _cash_summary(session)
+
+
+@api_router.post("/cash-register/close")
+async def cash_register_close(req: CashRegisterCloseRequest, _: bool = Depends(require_auth)):
+    open_sessions = await db.cash_sessions.find({"status": "open"}, {"_id": 0}).sort("opened_at", -1).to_list(1)
+    if not open_sessions:
+        raise HTTPException(400, "Açık kasa oturumu bulunmuyor")
+    session = open_sessions[0]
+    closed_at = datetime.now(timezone.utc).isoformat()
+    await db.cash_sessions.update_one({"id": session["id"]}, {"$set": {"status": "closed", "closed_at": closed_at, "actual_cash": round(req.actual_cash, 2)}})
+    closed = await db.cash_sessions.find_one({"id": session["id"]}, {"_id": 0})
+    return await _cash_summary(closed)
 
 
 # --------- Products ---------

@@ -274,5 +274,9 @@
 ##     message: "User reports the enlarged TV text is too large on PC and prices overlap."
 ##   - agent: "main"
 ##     message: "Reduced desktop/table typography clamp maxima and viewport ratios, reduced row padding, and kept the no-scrollbar behavior."
+##   - agent: "user"
+##     message: "User requested a clear way to enter cash placed in the register so opening cash is not confused with revenue."
+##   - agent: "main"
+##     message: "Added cash session APIs and Reports cash card: opening amount, post-opening revenue, expected cash, actual count, difference, open/close/reopen flow; order totals remain unchanged."
 
 #====================================================================================================

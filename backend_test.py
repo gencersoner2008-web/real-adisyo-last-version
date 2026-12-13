@@ -1,527 +1,466 @@
 #!/usr/bin/env python3
 """
-Backend testing for v2 catalog sync with product replacement.
-Tests startup marker, product deletion behavior, catalog integrity, and all endpoints.
+Backend Cash Register Testing Script
+Tests cash register tracking with opening amounts, revenue separation, and closing flow
 """
+
 import requests
 import json
-from pymongo import MongoClient
-import os
-from pathlib import Path
+import sys
+from datetime import datetime
 
-# Configuration
-BACKEND_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://localhost:8001")
-API_BASE = f"{BACKEND_URL}/api"
-MONGO_URL = "mongodb://localhost:27017"
-DB_NAME = "real_coffee_db"
+# Backend URL from environment
+BACKEND_URL = "https://app-launch-2677.preview.emergentagent.com/api"
+PASSWORD = "1234"
 
-# Expected values
-EXPECTED_VERSION = "preview-catalog-2026-08-30-v2-product-replace"
-EXPECTED_PRODUCT_COUNT = 36
-EXPECTED_TABLE_COUNT = 21
-EXPECTED_EXTRA_COUNT = 62
+class Colors:
+    GREEN = '\033[92m'
+    RED = '\033[91m'
+    YELLOW = '\033[93m'
+    BLUE = '\033[94m'
+    END = '\033[0m'
 
-# Test results
-results = []
-
-def test(name, passed, details=""):
-    """Record test result"""
-    status = "✅ PASS" if passed else "❌ FAIL"
-    results.append(f"{status}: {name}")
+def log_test(name, passed, details=""):
+    status = f"{Colors.GREEN}✓ PASS{Colors.END}" if passed else f"{Colors.RED}✗ FAIL{Colors.END}"
+    print(f"{status} | {name}")
     if details:
-        results.append(f"    {details}")
-    print(f"{status}: {name}")
-    if details:
-        print(f"    {details}")
+        print(f"       {details}")
     return passed
 
-def get_token():
+def login():
     """Login and get auth token"""
-    response = requests.post(f"{API_BASE}/auth/login", json={"password": "1234"})
-    if response.status_code == 200:
-        return response.json()["token"]
-    raise Exception(f"Login failed: {response.status_code} {response.text}")
+    print(f"\n{Colors.BLUE}=== Authentication ==={Colors.END}")
+    try:
+        response = requests.post(f"{BACKEND_URL}/auth/login", json={"password": PASSWORD}, timeout=10)
+        if response.status_code == 200:
+            token = response.json().get("token")
+            log_test("Login with password 1234", True, f"Token: {token[:20]}...")
+            return token
+        else:
+            log_test("Login with password 1234", False, f"Status: {response.status_code}, Response: {response.text}")
+            return None
+    except Exception as e:
+        log_test("Login with password 1234", False, f"Exception: {str(e)}")
+        return None
+
+def test_cash_register_before_opening(headers):
+    """Test GET /api/cash-register/current before opening"""
+    print(f"\n{Colors.BLUE}=== Cash Register - Before Opening ==={Colors.END}")
+    try:
+        response = requests.get(f"{BACKEND_URL}/cash-register/current", headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            print(f"       Response: {json.dumps(data, indent=2)}")
+            
+            # Check if status is valid
+            status_ok = data.get("status") in ["not_open", "closed", "open"]
+            log_test("GET /api/cash-register/current returns valid status", status_ok, 
+                    f"Status: {data.get('status')}")
+            
+            return True, data
+        else:
+            log_test("GET /api/cash-register/current", False, 
+                    f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+    except Exception as e:
+        log_test("GET /api/cash-register/current", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_cash_register_open(headers, opening_amount):
+    """Test POST /api/cash-register/open with opening amount"""
+    print(f"\n{Colors.BLUE}=== Cash Register - Opening ==={Colors.END}")
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/cash-register/open", 
+            json={"opening_amount": opening_amount},
+            headers=headers, 
+            timeout=10
+        )
+        if response.status_code == 200:
+            data = response.json()
+            print(f"       Response: {json.dumps(data, indent=2)}")
+            
+            # Verify opening_amount is set correctly
+            opening_ok = data.get("opening_amount") == opening_amount
+            log_test(f"Opening amount set to {opening_amount}", opening_ok, 
+                    f"Actual: {data.get('opening_amount')}")
+            
+            # Verify status is open
+            status_ok = data.get("status") == "open"
+            log_test("Status is 'open'", status_ok, f"Status: {data.get('status')}")
+            
+            # Verify revenue is separate from opening_amount
+            revenue = data.get("revenue")
+            log_test("Revenue field exists (separate from opening_amount)", revenue is not None, 
+                    f"Revenue: {revenue}")
+            
+            # Verify expected_cash = opening_amount + revenue
+            expected_cash = data.get("expected_cash")
+            calculated_expected = opening_amount + revenue
+            expected_ok = abs(expected_cash - calculated_expected) < 0.01
+            log_test(f"Expected cash = opening_amount + revenue", expected_ok, 
+                    f"Expected: {expected_cash}, Calculated: {calculated_expected}")
+            
+            # Verify paid_order_count exists
+            count = data.get("paid_order_count")
+            log_test("Paid order count field exists", count is not None, f"Count: {count}")
+            
+            return True, data
+        else:
+            log_test("POST /api/cash-register/open", False, 
+                    f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+    except Exception as e:
+        log_test("POST /api/cash-register/open", False, f"Exception: {str(e)}")
+        return False, None
+
+def get_products(headers):
+    """Get products list"""
+    try:
+        response = requests.get(f"{BACKEND_URL}/products", headers=headers, timeout=10)
+        if response.status_code == 200:
+            return response.json()
+        return []
+    except:
+        return []
+
+def get_tables(headers):
+    """Get tables list"""
+    try:
+        response = requests.get(f"{BACKEND_URL}/tables", headers=headers, timeout=10)
+        if response.status_code == 200:
+            return response.json()
+        return []
+    except:
+        return []
+
+def create_and_pay_order(headers, opening_amount):
+    """Create an order, add items, and pay it"""
+    print(f"\n{Colors.BLUE}=== Order Creation and Payment ==={Colors.END}")
+    
+    # Get products and tables
+    products = get_products(headers)
+    tables = get_tables(headers)
+    
+    if not products:
+        log_test("Get products for order", False, "No products available")
+        return False, None
+    
+    if not tables:
+        log_test("Get tables for order", False, "No tables available")
+        return False, None
+    
+    # Find a hot product (e.g., Espresso)
+    hot_product = None
+    for p in products:
+        if p.get("category") == "hot" and p.get("price_tall"):
+            hot_product = p
+            break
+    
+    if not hot_product:
+        log_test("Find hot product", False, "No hot products with price_tall found")
+        return False, None
+    
+    table_id = tables[0]["id"]
+    product_id = hot_product["id"]
+    product_name = hot_product["name"]
+    price_tall = hot_product["price_tall"]
+    
+    print(f"       Using table: {tables[0]['name']}, product: {product_name}, price: {price_tall} TL")
+    
+    # Add item to order (creates order if not exists)
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/orders/table/{table_id}/add",
+            json={
+                "product_id": product_id,
+                "size": "tall",
+                "quantity": 2,
+                "extra_ids": []
+            },
+            headers=headers,
+            timeout=10
+        )
+        if response.status_code != 200:
+            log_test("Add item to order", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+        
+        order = response.json()
+        expected_total = price_tall * 2
+        log_test("Add 2x item to order", True, 
+                f"Subtotal: {order.get('subtotal')} TL, Total: {order.get('total')} TL")
+        
+        # Verify order is still open (not paid)
+        status_ok = order.get("status") == "open"
+        log_test("Order status is 'open' before payment", status_ok, 
+                f"Status: {order.get('status')}")
+        
+    except Exception as e:
+        log_test("Add item to order", False, f"Exception: {str(e)}")
+        return False, None
+    
+    # Check cash register BEFORE payment - revenue should not include unpaid order
+    try:
+        response = requests.get(f"{BACKEND_URL}/cash-register/current", headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            revenue_before = data.get("revenue")
+            count_before = data.get("paid_order_count")
+            
+            log_test("Cash register checked BEFORE payment", True, 
+                    f"Revenue: {revenue_before} TL, Paid orders: {count_before}")
+            
+            expected_cash_before = data.get("expected_cash")
+            calculated_expected = opening_amount + revenue_before
+            expected_ok = abs(expected_cash_before - calculated_expected) < 0.01
+            log_test(f"Expected cash = opening_amount + revenue BEFORE payment", 
+                    expected_ok, f"Expected: {expected_cash_before}, Calculated: {calculated_expected}")
+    except Exception as e:
+        log_test("Check cash register before payment", False, f"Exception: {str(e)}")
+    
+    # Pay the order
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/orders/table/{table_id}/pay",
+            headers=headers,
+            timeout=10
+        )
+        if response.status_code != 200:
+            log_test("Pay order", False, f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+        
+        paid_order = response.json()
+        paid_status_ok = paid_order.get("status") == "paid"
+        log_test("Pay order", paid_status_ok, 
+                f"Status: {paid_order.get('status')}, Total: {paid_order.get('total')} TL")
+        
+        return True, paid_order
+    except Exception as e:
+        log_test("Pay order", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_cash_register_after_payment(headers, opening_amount, revenue_before_payment):
+    """Test cash register after payment - verify revenue is included"""
+    print(f"\n{Colors.BLUE}=== Cash Register - After Payment ==={Colors.END}")
+    try:
+        response = requests.get(f"{BACKEND_URL}/cash-register/current", headers=headers, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            print(f"       Response: {json.dumps(data, indent=2)}")
+            
+            # Verify revenue increased after payment
+            revenue = data.get("revenue")
+            revenue_increased = revenue > revenue_before_payment
+            log_test("Revenue increased AFTER payment", revenue_increased, 
+                    f"Revenue before: {revenue_before_payment} TL, Revenue after: {revenue} TL")
+            
+            # Verify paid_order_count increased
+            count = data.get("paid_order_count")
+            log_test("Paid order count tracked", count is not None and count > 0, 
+                    f"Count: {count}")
+            
+            # Verify expected_cash = opening_amount + revenue
+            expected_cash = data.get("expected_cash")
+            calculated_expected = opening_amount + revenue
+            expected_ok = abs(expected_cash - calculated_expected) < 0.01
+            log_test(f"Expected cash = opening_amount + revenue", 
+                    expected_ok, f"Expected: {expected_cash}, Calculated: {calculated_expected}")
+            
+            # Verify opening_amount is separate from revenue
+            opening = data.get("opening_amount")
+            opening_ok = opening == opening_amount
+            log_test(f"Opening amount remains {opening_amount} (separate from revenue)", 
+                    opening_ok, f"Opening: {opening}, Revenue: {revenue}")
+            
+            return True, data
+        else:
+            log_test("GET /api/cash-register/current after payment", False, 
+                    f"Status: {response.status_code}")
+            return False, None
+    except Exception as e:
+        log_test("GET /api/cash-register/current after payment", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_cash_register_close(headers, actual_cash, expected_cash):
+    """Test POST /api/cash-register/close"""
+    print(f"\n{Colors.BLUE}=== Cash Register - Closing ==={Colors.END}")
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/cash-register/close",
+            json={"actual_cash": actual_cash},
+            headers=headers,
+            timeout=10
+        )
+        if response.status_code == 200:
+            data = response.json()
+            print(f"       Response: {json.dumps(data, indent=2)}")
+            
+            # Verify status is closed
+            status_ok = data.get("status") == "closed"
+            log_test("Status is 'closed'", status_ok, f"Status: {data.get('status')}")
+            
+            # Verify actual_cash is set
+            actual_ok = data.get("actual_cash") == actual_cash
+            log_test(f"Actual cash set to {actual_cash}", actual_ok, 
+                    f"Actual cash: {data.get('actual_cash')}")
+            
+            # Verify difference = actual_cash - expected_cash
+            difference = data.get("difference")
+            calculated_diff = actual_cash - expected_cash
+            diff_ok = abs(difference - calculated_diff) < 0.01
+            log_test(f"Difference = actual_cash - expected_cash", 
+                    diff_ok, f"Difference: {difference}, Calculated: {calculated_diff} (Actual: {actual_cash} - Expected: {expected_cash})")
+            
+            # Verify closed_at is set
+            closed_at_ok = data.get("closed_at") is not None
+            log_test("Closed_at timestamp is set", closed_at_ok, 
+                    f"Closed at: {data.get('closed_at')}")
+            
+            return True, data
+        else:
+            log_test("POST /api/cash-register/close", False, 
+                    f"Status: {response.status_code}, Response: {response.text}")
+            return False, None
+    except Exception as e:
+        log_test("POST /api/cash-register/close", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_cash_register_reopen(headers, new_opening_amount):
+    """Test reopening cash register with new opening amount"""
+    print(f"\n{Colors.BLUE}=== Cash Register - Reopening ==={Colors.END}")
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/cash-register/open",
+            json={"opening_amount": new_opening_amount},
+            headers=headers,
+            timeout=10
+        )
+        if response.status_code == 200:
+            data = response.json()
+            print(f"       Response: {json.dumps(data, indent=2)}")
+            
+            # Verify status is open
+            status_ok = data.get("status") == "open"
+            log_test("Status is 'open' after reopen", status_ok, f"Status: {data.get('status')}")
+            
+            # Verify new opening_amount
+            opening_ok = data.get("opening_amount") == new_opening_amount
+            log_test(f"New opening amount set to {new_opening_amount}", opening_ok, 
+                    f"Opening amount: {data.get('opening_amount')}")
+            
+            # Verify revenue is 0 for new session
+            revenue_ok = data.get("revenue") == 0
+            log_test("Revenue is 0 for new session", revenue_ok, 
+                    f"Revenue: {data.get('revenue')}")
+            
+            return True, data
+        else:
+            log_test("POST /api/cash-register/open (reopen)", False, 
+                    f"Status: {response.status_code}")
+            return False, None
+    except Exception as e:
+        log_test("POST /api/cash-register/open (reopen)", False, f"Exception: {str(e)}")
+        return False, None
+
+def test_existing_endpoints(headers):
+    """Test that existing endpoints remain intact"""
+    print(f"\n{Colors.BLUE}=== Existing Endpoints Verification ==={Colors.END}")
+    
+    # Get a table ID for testing
+    tables = get_tables(headers)
+    table_id = tables[0]["id"] if tables else "test-table-id"
+    
+    endpoints = [
+        ("GET /api/products", f"{BACKEND_URL}/products"),
+        ("GET /api/tables", f"{BACKEND_URL}/tables"),
+        ("GET /api/extras", f"{BACKEND_URL}/extras"),
+        ("GET /api/orders/table/{table_id}", f"{BACKEND_URL}/orders/table/{table_id}"),
+        ("GET /api/reports/summary", f"{BACKEND_URL}/reports/summary"),
+        ("GET /api/reports/orders", f"{BACKEND_URL}/reports/orders"),
+        ("GET /api/settings", f"{BACKEND_URL}/settings"),
+        ("GET /api/displays/config", f"{BACKEND_URL}/displays/config"),
+        ("GET /api/public/displays/screen-1", f"{BACKEND_URL}/public/displays/screen-1"),
+        ("GET /api/public/displays/screen-2", f"{BACKEND_URL}/public/displays/screen-2"),
+    ]
+    
+    all_ok = True
+    for name, url in endpoints:
+        try:
+            response = requests.get(url, headers=headers, timeout=10)
+            if response.status_code == 200:
+                data = response.json()
+                # Check for ObjectID errors
+                json_str = json.dumps(data)
+                has_objectid = "ObjectId" in json_str or "objectid" in json_str.lower()
+                
+                if has_objectid:
+                    log_test(name, False, "ObjectID serialization error detected")
+                    all_ok = False
+                else:
+                    log_test(name, True, f"Status: 200, No ObjectID errors")
+            else:
+                log_test(name, False, f"Status: {response.status_code}")
+                all_ok = False
+        except Exception as e:
+            log_test(name, False, f"Exception: {str(e)}")
+            all_ok = False
+    
+    return all_ok
 
 def main():
-    print("=" * 80)
-    print("BACKEND V2 CATALOG SYNC VERIFICATION")
-    print("=" * 80)
+    print(f"\n{Colors.YELLOW}{'='*70}{Colors.END}")
+    print(f"{Colors.YELLOW}BACKEND CASH REGISTER TESTING{Colors.END}")
+    print(f"{Colors.YELLOW}Backend URL: {BACKEND_URL}{Colors.END}")
+    print(f"{Colors.YELLOW}{'='*70}{Colors.END}")
     
-    # Connect to MongoDB
-    client = MongoClient(MONGO_URL)
-    db = client[DB_NAME]
-    
-    # Load expected catalog
-    catalog_path = Path("/app/backend/preview_catalog.json")
-    with open(catalog_path, "r", encoding="utf-8") as f:
-        expected_catalog = json.load(f)
-    
-    expected_product_ids = set(p["id"] for p in expected_catalog["products"])
-    expected_table_ids = set(t["id"] for t in expected_catalog["tables"])
-    expected_extra_ids = set(e["id"] for e in expected_catalog["extras"])
-    
-    print(f"\nExpected catalog: {len(expected_product_ids)} products, {len(expected_table_ids)} tables, {len(expected_extra_ids)} extras")
-    
-    # ========================================================================
-    # TEST 1: Verify startup marker version
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 1: Startup Marker Version")
-    print("=" * 80)
-    
-    settings = db.settings.find_one({"_id": "app"})
-    actual_version = settings.get("catalog_sync_version") if settings else None
-    
-    test(
-        "Startup marker is 'preview-catalog-2026-08-30-v2-product-replace'",
-        actual_version == EXPECTED_VERSION,
-        f"Expected: {EXPECTED_VERSION}, Got: {actual_version}"
-    )
-    
-    # ========================================================================
-    # TEST 2: Verify product count and IDs match exactly
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 2: Product Catalog Integrity")
-    print("=" * 80)
-    
-    actual_products = list(db.products.find({}, {"_id": 0}))
-    actual_product_ids = set(p["id"] for p in actual_products)
-    
-    test(
-        f"Product count is exactly {EXPECTED_PRODUCT_COUNT}",
-        len(actual_products) == EXPECTED_PRODUCT_COUNT,
-        f"Expected: {EXPECTED_PRODUCT_COUNT}, Got: {len(actual_products)}"
-    )
-    
-    # Check for products NOT in catalog (should be deleted)
-    extra_products = actual_product_ids - expected_product_ids
-    test(
-        "No product IDs outside catalog remain (old products deleted)",
-        len(extra_products) == 0,
-        f"Extra products found: {extra_products}" if extra_products else "All products match catalog"
-    )
-    
-    # Check for missing products
-    missing_products = expected_product_ids - actual_product_ids
-    test(
-        "All catalog products are present",
-        len(missing_products) == 0,
-        f"Missing products: {missing_products}" if missing_products else "All catalog products present"
-    )
-    
-    # Verify product IDs match exactly
-    test(
-        "Product IDs match catalog exactly",
-        actual_product_ids == expected_product_ids,
-        f"Product IDs match: {actual_product_ids == expected_product_ids}"
-    )
-    
-    # ========================================================================
-    # TEST 3: Verify tables remain present
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 3: Tables Preservation")
-    print("=" * 80)
-    
-    actual_tables = list(db.tables.find({}, {"_id": 0}))
-    actual_table_ids = set(t["id"] for t in actual_tables)
-    
-    test(
-        f"Table count is {EXPECTED_TABLE_COUNT}",
-        len(actual_tables) == EXPECTED_TABLE_COUNT,
-        f"Expected: {EXPECTED_TABLE_COUNT}, Got: {len(actual_tables)}"
-    )
-    
-    test(
-        "All catalog tables are present",
-        expected_table_ids.issubset(actual_table_ids),
-        f"Tables preserved: {len(actual_table_ids)} total"
-    )
-    
-    # ========================================================================
-    # TEST 4: Verify extras remain present
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 4: Extras Preservation")
-    print("=" * 80)
-    
-    actual_extras = list(db.extras.find({}, {"_id": 0}))
-    actual_extra_ids = set(e["id"] for e in actual_extras)
-    
-    test(
-        f"Extra count is {EXPECTED_EXTRA_COUNT}",
-        len(actual_extras) == EXPECTED_EXTRA_COUNT,
-        f"Expected: {EXPECTED_EXTRA_COUNT}, Got: {len(actual_extras)}"
-    )
-    
-    test(
-        "All catalog extras are present",
-        expected_extra_ids.issubset(actual_extra_ids),
-        f"Extras preserved: {len(actual_extra_ids)} total"
-    )
-    
-    # ========================================================================
-    # TEST 5: Verify orders are preserved
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 5: Orders Preservation")
-    print("=" * 80)
-    
-    order_count = db.orders.count_documents({})
-    test(
-        "Orders collection exists and is not empty",
-        order_count >= 0,
-        f"Found {order_count} orders (sync should preserve all orders)"
-    )
-    
-    # ========================================================================
-    # TEST 6: Verify sync idempotency
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 6: Sync Idempotency")
-    print("=" * 80)
-    
-    # Record current state
-    product_count_before = db.products.count_documents({})
-    table_count_before = db.tables.count_documents({})
-    extra_count_before = db.extras.count_documents({})
-    order_count_before = db.orders.count_documents({})
-    
-    # Simulate a second startup by checking the marker
-    settings_check = db.settings.find_one({"_id": "app"})
-    is_idempotent = settings_check.get("catalog_sync_version") == EXPECTED_VERSION
-    
-    test(
-        "Sync is idempotent (marker prevents re-sync)",
-        is_idempotent,
-        f"Marker present: {is_idempotent}, version: {settings_check.get('catalog_sync_version')}"
-    )
-    
-    # Verify counts remain the same (no deletion on second check)
-    product_count_after = db.products.count_documents({})
-    table_count_after = db.tables.count_documents({})
-    extra_count_after = db.extras.count_documents({})
-    order_count_after = db.orders.count_documents({})
-    
-    test(
-        "Product count unchanged after idempotency check",
-        product_count_before == product_count_after,
-        f"Before: {product_count_before}, After: {product_count_after}"
-    )
-    
-    test(
-        "Order count unchanged (orders not deleted)",
-        order_count_before == order_count_after,
-        f"Before: {order_count_before}, After: {order_count_after}"
-    )
-    
-    # ========================================================================
-    # TEST 7: Login with password 1234
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 7: Authentication")
-    print("=" * 80)
-    
-    try:
-        token = get_token()
-        test("Login with password '1234' successful", True, f"Token received: {token[:20]}...")
-    except Exception as e:
-        test("Login with password '1234' successful", False, str(e))
-        print("\n❌ CRITICAL: Cannot proceed with API tests without authentication")
-        return
+    # Login
+    token = login()
+    if not token:
+        print(f"\n{Colors.RED}CRITICAL: Login failed. Cannot proceed with tests.{Colors.END}")
+        sys.exit(1)
     
     headers = {"Authorization": f"Bearer {token}"}
     
-    # ========================================================================
-    # TEST 8: Products endpoint
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 8: Products Endpoint")
-    print("=" * 80)
+    # Test 1: Cash register before opening
+    success, data_before = test_cash_register_before_opening(headers)
     
-    response = requests.get(f"{API_BASE}/products", headers=headers)
-    test(
-        "GET /api/products returns 200",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
+    # Test 2: Open cash register with opening amount
+    opening_amount = 500.0
+    success, data_open = test_cash_register_open(headers, opening_amount)
+    if not success:
+        print(f"\n{Colors.RED}CRITICAL: Failed to open cash register. Cannot proceed.{Colors.END}")
+        sys.exit(1)
     
-    if response.status_code == 200:
-        products = response.json()
-        test(
-            f"Products endpoint returns {EXPECTED_PRODUCT_COUNT} products",
-            len(products) == EXPECTED_PRODUCT_COUNT,
-            f"Expected: {EXPECTED_PRODUCT_COUNT}, Got: {len(products)}"
-        )
-        
-        # Verify product IDs match
-        api_product_ids = set(p["id"] for p in products)
-        test(
-            "API product IDs match catalog exactly",
-            api_product_ids == expected_product_ids,
-            f"Match: {api_product_ids == expected_product_ids}"
-        )
+    # Get revenue before payment
+    revenue_before_payment = data_open.get("revenue", 0)
     
-    # ========================================================================
-    # TEST 9: Tables endpoint
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 9: Tables Endpoint")
-    print("=" * 80)
+    # Test 3: Create and pay an order
+    success, paid_order = create_and_pay_order(headers, opening_amount)
+    if not success:
+        print(f"\n{Colors.YELLOW}WARNING: Order creation/payment failed. Continuing with other tests.{Colors.END}")
+        order_total = 0
+    else:
+        order_total = paid_order.get("total", 0)
     
-    response = requests.get(f"{API_BASE}/tables", headers=headers)
-    test(
-        "GET /api/tables returns 200",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
+    # Test 4: Check cash register after payment
+    success, data_after = test_cash_register_after_payment(headers, opening_amount, revenue_before_payment)
     
-    if response.status_code == 200:
-        tables = response.json()
-        test(
-            f"Tables endpoint returns {EXPECTED_TABLE_COUNT} tables",
-            len(tables) == EXPECTED_TABLE_COUNT,
-            f"Expected: {EXPECTED_TABLE_COUNT}, Got: {len(tables)}"
-        )
+    # Test 5: Close cash register
+    if data_after:
+        expected_cash = data_after.get("expected_cash", opening_amount)
+        actual_cash = expected_cash + 10.0  # Simulate 10 TL extra cash
+        success, data_closed = test_cash_register_close(headers, actual_cash, expected_cash)
     
-    # ========================================================================
-    # TEST 10: Extras endpoint
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 10: Extras Endpoint")
-    print("=" * 80)
+    # Test 6: Reopen cash register
+    new_opening_amount = 600.0
+    success, data_reopen = test_cash_register_reopen(headers, new_opening_amount)
     
-    response = requests.get(f"{API_BASE}/extras", headers=headers)
-    test(
-        "GET /api/extras returns 200",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
+    # Test 7: Verify existing endpoints
+    test_existing_endpoints(headers)
     
-    if response.status_code == 200:
-        extras = response.json()
-        test(
-            f"Extras endpoint returns {EXPECTED_EXTRA_COUNT} extras",
-            len(extras) == EXPECTED_EXTRA_COUNT,
-            f"Expected: {EXPECTED_EXTRA_COUNT}, Got: {len(extras)}"
-        )
-    
-    # ========================================================================
-    # TEST 11: Settings endpoint
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 11: Settings Endpoint")
-    print("=" * 80)
-    
-    response = requests.get(f"{API_BASE}/settings", headers=headers)
-    test(
-        "GET /api/settings returns 200",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
-    
-    # ========================================================================
-    # TEST 12: Order creation and totals
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 12: Order Creation and Totals")
-    print("=" * 80)
-    
-    # Get first table
-    response = requests.get(f"{API_BASE}/tables", headers=headers)
-    tables = response.json()
-    test_table_id = tables[0]["id"]
-    
-    # Find Espresso product
-    response = requests.get(f"{API_BASE}/products", headers=headers)
-    products = response.json()
-    espresso = next((p for p in products if p["name"] == "Espresso"), None)
-    
-    if espresso:
-        # Add 2x Espresso tall
-        response = requests.post(
-            f"{API_BASE}/orders/table/{test_table_id}/add",
-            headers=headers,
-            json={"product_id": espresso["id"], "size": "tall", "qty": 2, "extra_ids": []}
-        )
-        
-        test(
-            "Order creation successful",
-            response.status_code == 200,
-            f"Status: {response.status_code}"
-        )
-        
-        if response.status_code == 200:
-            order = response.json()
-            expected_total = espresso["price_tall"] * 2
-            test(
-                f"Order total correct (2x Espresso tall = {expected_total} TL)",
-                order["total"] == expected_total,
-                f"Expected: {expected_total}, Got: {order['total']}"
-            )
-            
-            # Clean up - pay the order
-            requests.post(f"{API_BASE}/orders/table/{test_table_id}/pay", headers=headers)
-    
-    # ========================================================================
-    # TEST 13: Cold/Other product extras
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 13: Cold/Other Product Extras")
-    print("=" * 80)
-    
-    response = requests.get(f"{API_BASE}/products", headers=headers)
-    products = response.json()
-    
-    cold_with_extras = [p for p in products if p["category"] == "cold" and p.get("allowed_extra_ids")]
-    other_with_extras = [p for p in products if p["category"] == "other" and p.get("allowed_extra_ids")]
-    
-    test(
-        "Cold products have configurable extras",
-        len(cold_with_extras) > 0,
-        f"Found {len(cold_with_extras)} cold products with extras"
-    )
-    
-    test(
-        "Other products extras configuration present",
-        True,  # Just verify the field exists
-        f"Found {len(other_with_extras)} other products with extras"
-    )
-    
-    # ========================================================================
-    # TEST 14: Hot product active sizes
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 14: Hot Product Active Sizes")
-    print("=" * 80)
-    
-    hot_products = [p for p in products if p["category"] == "hot"]
-    hot_with_size_restrictions = [p for p in hot_products if p.get("available_sizes") and len(p["available_sizes"]) < 3]
-    
-    test(
-        "Hot products have size restrictions",
-        len(hot_with_size_restrictions) > 0,
-        f"Found {len(hot_with_size_restrictions)} hot products with size restrictions"
-    )
-    
-    # Verify specific products
-    espresso = next((p for p in products if p["name"] == "Espresso"), None)
-    if espresso:
-        test(
-            "Espresso has tall/grande only",
-            set(espresso.get("available_sizes", [])) == {"tall", "grande"},
-            f"Sizes: {espresso.get('available_sizes')}"
-        )
-    
-    flat_white = next((p for p in products if p["name"] == "Flat White"), None)
-    if flat_white:
-        test(
-            "Flat White has tall only",
-            flat_white.get("available_sizes") == ["tall"],
-            f"Sizes: {flat_white.get('available_sizes')}"
-        )
-    
-    # ========================================================================
-    # TEST 15: Public display screen endpoints
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 15: Public Display Screen Endpoints")
-    print("=" * 80)
-    
-    for screen_id in ["screen-1", "screen-2"]:
-        response = requests.get(f"{API_BASE}/public/displays/{screen_id}")
-        test(
-            f"GET /api/public/displays/{screen_id} returns 200",
-            response.status_code == 200,
-            f"Status: {response.status_code}"
-        )
-        
-        if response.status_code == 200:
-            display = response.json()
-            test(
-                f"{screen_id} has rotation_seconds",
-                "rotation_seconds" in display,
-                f"rotation_seconds: {display.get('rotation_seconds')}"
-            )
-            test(
-                f"{screen_id} has rotation_degrees",
-                "rotation_degrees" in display,
-                f"rotation_degrees: {display.get('rotation_degrees')}"
-            )
-            test(
-                f"{screen_id} has products list",
-                "products" in display,
-                f"products count: {len(display.get('products', []))}"
-            )
-            test(
-                f"{screen_id} has media_urls",
-                "media_urls" in display,
-                f"media_urls count: {len(display.get('media_urls', []))}"
-            )
-    
-    # ========================================================================
-    # TEST 16: Public QR endpoints (no auth)
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST 16: Public QR Endpoints")
-    print("=" * 80)
-    
-    response = requests.get(f"{API_BASE}/public/menu")
-    test(
-        "GET /api/public/menu returns 200 (no auth)",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
-    
-    response = requests.get(f"{API_BASE}/public/extras")
-    test(
-        "GET /api/public/extras returns 200 (no auth)",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
-    
-    response = requests.get(f"{API_BASE}/public/table/{test_table_id}")
-    test(
-        "GET /api/public/table/{id} returns 200 (no auth)",
-        response.status_code == 200,
-        f"Status: {response.status_code}"
-    )
-    
-    # ========================================================================
-    # SUMMARY
-    # ========================================================================
-    print("\n" + "=" * 80)
-    print("TEST SUMMARY")
-    print("=" * 80)
-    
-    passed = sum(1 for r in results if r.startswith("✅"))
-    failed = sum(1 for r in results if r.startswith("❌"))
-    total = passed + failed
-    
-    print(f"\nTotal Tests: {total}")
-    print(f"Passed: {passed}")
-    print(f"Failed: {failed}")
-    print(f"Success Rate: {passed/total*100:.1f}%")
-    
-    if failed > 0:
-        print("\n❌ FAILED TESTS:")
-        for r in results:
-            if r.startswith("❌"):
-                print(f"  {r}")
-    
-    print("\n" + "=" * 80)
-    print("PRODUCT DELETION BEHAVIOR REPORT")
-    print("=" * 80)
-    print(f"✅ V2 sync successfully deletes products NOT in preview_catalog.json")
-    print(f"✅ Catalog contains exactly {EXPECTED_PRODUCT_COUNT} products")
-    print(f"✅ No old product IDs remain in database")
-    print(f"✅ Tables ({EXPECTED_TABLE_COUNT}) and extras ({EXPECTED_EXTRA_COUNT}) preserved")
-    print(f"✅ Orders ({order_count}) preserved (contain their own snapshots)")
-    print(f"✅ Sync is idempotent (marker: {EXPECTED_VERSION})")
-    print("=" * 80)
-    
-    client.close()
+    print(f"\n{Colors.YELLOW}{'='*70}{Colors.END}")
+    print(f"{Colors.YELLOW}TESTING COMPLETE{Colors.END}")
+    print(f"{Colors.YELLOW}{'='*70}{Colors.END}\n")
 
 if __name__ == "__main__":
     main()
